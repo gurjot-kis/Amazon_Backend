@@ -7,5 +7,7 @@ const router = express.Router();
 router.use(authMiddleware, authorizeRoles(ROLES.SUPER_ADMIN));
 
 router.get("/count", OrderController.getStoreOrderCounts);
+router.get("/vendor/:vendor_id", OrderController.getVendorOrders);
+router.get("/vendor/:vendor_id/:order_id", OrderController.getVendorOrderById);
 
 export default router;

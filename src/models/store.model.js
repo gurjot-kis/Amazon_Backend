@@ -94,6 +94,13 @@ const StoreSchema = new mongoose.Schema(
       ],
     },
 
+    delivery_time: {
+      type: Number,
+      default: 30,
+      min: [1, "Delivery time must be at least 1 minute"],
+      max: [1440, "Delivery time cannot exceed 1440 minutes (24 hours)"],
+    },
+
     verification_status: {
       type: String,
       enum: ["pending", "verified", "rejected"],

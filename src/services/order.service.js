@@ -382,6 +382,56 @@ const getVendorStores = async (vendorId) => {
   };
 };
 
+const buildVendorOrderFilter = ({ scopedStoreIds, status, search }) => {
+  const filter = {
+    store_id: { $in: scopedStoreIds },
+    status: { $ne: "payment_pending" },
+  };
+
+  if (status) {
+    const s = normalizeString(status).toLowerCase();
+    if (!ORDER_STATUSES.includes(s) || s === "payment_pending") {
+      throw new AppError(400, "Invalid order status");
+    }
+    filter.status = s;
+  }
+
+  const term = normalizeString(search);
+  if (term) {
+    const regex = new RegExp(escapeRegex(term), "i");
+    const or = [
+      { "shippingAddress.fullName": regex },
+      { "shippingAddress.city": regex },
+      { "items.name": regex },
+    ];
+    if (isObjectIdLike(term)) {
+      or.push({ _id: toObjectId(term, "order_id") });
+    } else if (/^[a-f0-9]{4,23}$/i.test(term)) {
+      or.push({
+        $expr: {
+          $regexMatch: {
+            input: { $toString: "$_id" },
+            regex: `${escapeRegex(term)}$`,
+            options: "i",
+          },
+        },
+      });
+    }
+    filter.$or = or;
+  }
+
+  return filter;
+};
+
+const resolveScopedStoreIds = (storeIds, storeMap, store_id) => {
+  if (!normalizeString(store_id)) return storeIds;
+  const requested = toObjectId(store_id, "store_id");
+  if (!storeMap.has(String(requested))) {
+    throw new AppError(404, "Store not found");
+  }
+  return [requested];
+};
+
 const notifyOrder = (order, status) => {
   void notifyStatusChange(order, status); // email
   void NotificationService.orderStatusChanged(order, status); // push
@@ -923,6 +973,57 @@ export const OrderService = {
     };
   },
 
+  listOrdersByVendorForAdmin: async ({
+    vendor_id,
+    store_id,
+    status,
+    search,
+    page,
+    limit,
+  }) => {
+    if (!normalizeString(vendor_id)) {
+      throw new AppError(400, "vendor_id is required");
+    }
+    const vendorId = toObjectId(vendor_id, "vendor_id");
+    const pagination = parsePagination({ page, limit });
+
+    const vendor = await User.findById(vendorId)
+      .select("name profilePicture")
+      .lean()
+      .exec();
+    if (!vendor) throw new AppError(404, "Vendor not found");
+
+    const vendorInfo = {
+      _id: idToString(vendor._id),
+      name: vendor.name,
+      image: vendor.profilePicture || "",
+    };
+
+    const { storeIds, storeMap } = await getVendorStores(vendorId);
+    if (storeIds.length === 0) {
+      return {
+        vendor: vendorInfo,
+        orders: [],
+        pagination: buildPagination(0, pagination),
+      };
+    }
+
+    const filter = buildVendorOrderFilter({
+      scopedStoreIds: resolveScopedStoreIds(storeIds, storeMap, store_id),
+      status,
+      search,
+    });
+
+    // Only the fields the table needs (same as the vendor list)
+    const result = await findPaginated(filter, pagination, VENDOR_LIST_FIELDS);
+
+    return {
+      vendor: vendorInfo,
+      orders: result.orders.map((o) => mapVendorOrderListItem(o, storeMap)),
+      pagination: result.pagination,
+    };
+  },
+
   /* --------------------------------- Vendor -------------------------------- */
 
   listVendorOrders: async ({
@@ -941,51 +1042,11 @@ export const OrderService = {
       return { orders: [], pagination: buildPagination(0, pagination) };
     }
 
-    let scopedStoreIds = storeIds;
-    if (normalizeString(store_id)) {
-      const requested = toObjectId(store_id, "store_id");
-      if (!storeMap.has(String(requested))) {
-        throw new AppError(404, "Store not found");
-      }
-      scopedStoreIds = [requested];
-    }
-
-    const filter = {
-      store_id: { $in: scopedStoreIds },
-      status: { $ne: "payment_pending" },
-    };
-
-    if (status) {
-      const s = normalizeString(status).toLowerCase();
-      if (!ORDER_STATUSES.includes(s) || s === "payment_pending") {
-        throw new AppError(400, "Invalid order status");
-      }
-      filter.status = s;
-    }
-
-    const term = normalizeString(search);
-    if (term) {
-      const regex = new RegExp(escapeRegex(term), "i");
-      const or = [
-        { "shippingAddress.fullName": regex },
-        { "shippingAddress.city": regex },
-        { "items.name": regex },
-      ];
-      if (isObjectIdLike(term)) {
-        or.push({ _id: toObjectId(term, "order_id") });
-      } else if (/^[a-f0-9]{4,23}$/i.test(term)) {
-        or.push({
-          $expr: {
-            $regexMatch: {
-              input: { $toString: "$_id" },
-              regex: `${escapeRegex(term)}$`,
-              options: "i",
-            },
-          },
-        });
-      }
-      filter.$or = or;
-    }
+    const filter = buildVendorOrderFilter({
+      scopedStoreIds: resolveScopedStoreIds(storeIds, storeMap, store_id),
+      status,
+      search,
+    });
 
     const result = await findPaginated(filter, pagination, VENDOR_LIST_FIELDS);
     return {

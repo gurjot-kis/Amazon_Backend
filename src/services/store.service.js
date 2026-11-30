@@ -8,6 +8,7 @@ import User from "../models/user.model.js";
 import Address from "../models/address.model.js";
 
 const DEFAULT_COUNTRY_CODE = "+91";
+const DEFAULT_DELIVERY_TIME = 30;
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const UPLOADS_ROOT = path.join(__dirname, "../uploads");
@@ -51,13 +52,37 @@ const normalizeCountryCode = (value) => {
   return s.startsWith("+") ? s : `+${s}`;
 };
 
-const withCountryCode = (store) =>
+const isBlank = (v) => v === undefined || v === null || clean(v) === "";
+
+const parseDeliveryTime = (value, { required = false } = {}) => {
+  if (isBlank(value) || typeof value === "boolean") {
+    if (required) {
+      throw new Error("Delivery time is required");
+    }
+    return DEFAULT_DELIVERY_TIME;
+  }
+
+  const minutes = Number(value);
+  if (!Number.isInteger(minutes) || minutes < 1 || minutes > 1440) {
+    throw new Error(
+      "Delivery time must be a whole number between 1 and 1440 minutes",
+    );
+  }
+
+  return minutes;
+};
+
+const withStoreDefaults = (store) =>
   store
-    ? { ...store, countryCode: store.countryCode || DEFAULT_COUNTRY_CODE }
+    ? {
+        ...store,
+        countryCode: store.countryCode || DEFAULT_COUNTRY_CODE,
+        delivery_time: store.delivery_time ?? DEFAULT_DELIVERY_TIME,
+      }
     : store;
 
 // For aggregation pipelines
-const COUNTRY_CODE_FALLBACK_STAGE = {
+const STORE_DEFAULTS_STAGE = {
   $addFields: {
     countryCode: {
       $cond: [
@@ -66,10 +91,11 @@ const COUNTRY_CODE_FALLBACK_STAGE = {
         DEFAULT_COUNTRY_CODE,
       ],
     },
+    delivery_time: {
+      $ifNull: ["$delivery_time", DEFAULT_DELIVERY_TIME],
+    },
   },
 };
-
-const isBlank = (v) => v === undefined || v === null || clean(v) === "";
 
 const removeFile = (fileUrl) => {
   if (!fileUrl) return;
@@ -122,7 +148,7 @@ const getOwnedStore = async (vendor_id, id) => {
   assertObjectId(id, "store ID");
   const store = await Store.findOne({ _id: id, vendor_id }).lean();
   if (!store) throw new Error("Store not found");
-  return withCountryCode(store);
+  return withStoreDefaults(store);
 };
 
 const normalizePagination = (page, limit) => ({
@@ -209,6 +235,7 @@ export const StoreService = {
     }
     doc.location = location;
     doc.countryCode = normalizeCountryCode(body.countryCode);
+    doc.delivery_time = parseDeliveryTime(body.delivery_time);
 
     if (timings) doc.timings = timings;
     if (images.store_logo) doc.store_logo = images.store_logo;
@@ -221,7 +248,7 @@ export const StoreService = {
       );
     }
     const created = await Store.create(doc);
-    return withCountryCode(created.toObject());
+    return withStoreDefaults(created.toObject());
   },
 
   getMyStores: async (
@@ -239,7 +266,7 @@ export const StoreService = {
       [
         { $match: match },
         { $sort: { is_default: -1, createdAt: -1 } },
-        COUNTRY_CODE_FALLBACK_STAGE,
+        STORE_DEFAULTS_STAGE,
         { $limit: 1 },
       ],
       { page, limit },
@@ -316,6 +343,12 @@ export const StoreService = {
       $set.countryCode = normalizeCountryCode(body.countryCode);
     }
 
+    if (body.delivery_time !== undefined) {
+      $set.delivery_time = parseDeliveryTime(body.delivery_time, {
+        required: true,
+      });
+    }
+
     // Default flag
     if (body.is_default !== undefined) {
       const wantsDefault = toBool(body.is_default);
@@ -346,7 +379,7 @@ export const StoreService = {
 
     // Delete replaced files only after the DB update succeeded
     filesToDelete.forEach(removeFile);
-    return withCountryCode(updated);
+    return withStoreDefaults(updated);
   },
 
   setDefaultStore: async (vendor_id, id) => {
@@ -366,7 +399,7 @@ export const StoreService = {
       { $set: { is_default: true } },
       { new: true },
     ).lean();
-    return withCountryCode(updatedStore);
+    return withStoreDefaults(updatedStore);
   },
 
   toggleStoreStatus: async (vendor_id, id) => {
@@ -382,7 +415,7 @@ export const StoreService = {
       { $set: { status } },
       { new: true },
     ).lean();
-    return withCountryCode(updatedStore);
+    return withStoreDefaults(updatedStore);
   },
 
   deleteStore: async (vendor_id, id) => {
@@ -408,21 +441,14 @@ export const StoreService = {
     removeFile(store.store_banner);
   },
 
-  // getMyActiveStoresList: async (vendor_id) => {
-  //   return Store.find({ vendor_id, status: "active" })
-  //     .select("_id store_name store_logo")
-  //     .sort({ is_default: -1, store_name: 1 })
-  //     .collation({ locale: "en", strength: 2 })
-  //     .lean();
-  // },
   getMyActiveStoresList: async (vendor_id) => {
     const store = await Store.findOne({ vendor_id, status: "active" })
-      .select("_id store_name store_logo")
+      .select("_id store_name store_logo delivery_time")
       .sort({ is_default: -1, store_name: 1 })
       .collation({ locale: "en", strength: 2 })
       .lean();
 
-    return store ? [store] : [];
+    return store ? [withStoreDefaults(store)] : [];
   },
 
   // ═════════════════════════ ADMIN ═════════════════════════
@@ -450,7 +476,7 @@ export const StoreService = {
       [
         { $match: match },
         { $sort: { createdAt: -1 } },
-        COUNTRY_CODE_FALLBACK_STAGE,
+        STORE_DEFAULTS_STAGE,
         {
           $lookup: {
             from: "users",
@@ -503,7 +529,7 @@ export const StoreService = {
       store.vendor_id.countryCode =
         store.vendor_id.countryCode || DEFAULT_COUNTRY_CODE;
     }
-    return withCountryCode(store);
+    return withStoreDefaults(store);
   },
 
   updateVerificationStatus: async (
@@ -534,7 +560,7 @@ export const StoreService = {
       { new: true, runValidators: true },
     ).lean();
     if (!store) throw new Error("Store not found");
-    return withCountryCode(store);
+    return withStoreDefaults(store);
   },
 
   updateStoreStatusByAdmin: async (id, status) => {
@@ -549,7 +575,7 @@ export const StoreService = {
       { new: true },
     ).lean();
     if (!store) throw new Error("Store not found");
-    return withCountryCode(store);
+    return withStoreDefaults(store);
   },
 
   // ═════════════════════════ PUBLIC / CUSTOMER ═════════════════════════
@@ -586,6 +612,9 @@ export const StoreService = {
             store_description: 1,
             store_logo: 1,
             store_banner: 1,
+            delivery_time: {
+              $ifNull: ["$delivery_time", DEFAULT_DELIVERY_TIME],
+            },
             address: 1,
             city: 1,
             state: 1,
@@ -613,7 +642,7 @@ export const StoreService = {
       status: "active",
       verification_status: "verified",
     })
-      .select("_id store_name")
+      .select("_id store_name delivery_time")
       .lean();
 
     if (!store) {
@@ -633,7 +662,10 @@ export const StoreService = {
       },
     )
       .select("_id user_id name active_store_id")
-      .populate("active_store_id", "store_name store_logo address city")
+      .populate(
+        "active_store_id",
+        "store_name store_logo address city delivery_time",
+      )
       .lean();
 
     return updatedUser;
@@ -645,7 +677,7 @@ export const StoreService = {
 
     const store_details = await Store.findById(storeId)
       .select(
-        "store_name store_description store_logo store_banner countryCode phone address state city location",
+        "store_name store_description store_logo store_banner countryCode phone address state city location delivery_time",
       )
       .lean();
 
@@ -664,7 +696,7 @@ export const StoreService = {
     }));
 
     return {
-      store_details: withCountryCode(store_details),
+      store_details: withStoreDefaults(store_details),
       user_address: updated_user_address,
     };
   },
