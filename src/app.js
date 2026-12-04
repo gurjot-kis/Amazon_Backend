@@ -8,6 +8,7 @@ import indexRoutes from "./routes/index.js";
 import AdminRoutes from "./routes/admin/index.js";
 import MobileRoutes from "./routes/mobile/index.js";
 import VendorRoutes from "./routes/vendor/index.js";
+import PosRoutes from "./routes/pos/index.js";
 import webhookRoutes from "./routes/webhook.routes.js"
 
 import { errorHandler } from "./middlewares/error.middleware.js";
@@ -59,6 +60,7 @@ app.use("/api", indexRoutes);
 app.use("/api/admin", AdminRoutes);
 app.use("/api/mobile", MobileRoutes);
 app.use("/api/vendor", VendorRoutes);
+app.use("/api/pos", PosRoutes);
 
 app.use(errorHandler);
 
