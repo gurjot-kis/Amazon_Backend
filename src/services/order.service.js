@@ -434,6 +434,24 @@ const resolveScopedStoreIds = (storeIds, storeMap, store_id) => {
   return [requested];
 };
 
+// Turns the duplicate-pending-order index error into a clean 409.
+const runPlaceOrderTransaction = async (work) => {
+  try {
+    return await runInTransaction(work);
+  } catch (err) {
+    if (
+      err?.code === 11000 &&
+      String(err?.message).includes("uniq_pending_order_per_user_store")
+    ) {
+      throw new AppError(
+        409,
+        "You already have a payment pending for this store",
+      );
+    }
+    throw err;
+  }
+};
+
 const notifyOrder = (order, status) => {
   void notifyStatusChange(order, status); // email
   void NotificationService.orderStatusChanged(order, status); // push
@@ -458,9 +476,14 @@ export const OrderService = {
       throw new AppError(400, "Unsupported payment method");
     }
 
+    await OrderService.cancelPendingForCart({
+      user_id: userId,
+      store_id: storeId,
+    });
+
     const settings = await getCartSettings("Product");
 
-    const order = await runInTransaction(async (session) => {
+    const order = await runPlaceOrderTransaction(async (session) => {
       const [store, address, cart] = await Promise.all([
         Store.findOne({
           _id: storeId,
@@ -690,11 +713,13 @@ export const OrderService = {
 
       await PaymentService.createPendingPayment({ order: created, session });
 
-      await Cart.updateOne(
-        { user_id: userId, store_id: storeId },
-        { $set: { items: [] } },
-        { session },
-      );
+      if (method !== "ONLINE") {
+        await Cart.updateOne(
+          { user_id: userId, store_id: storeId },
+          { $set: { items: [] } },
+          { session },
+        );
+      }
 
       return created.toObject();
     });
@@ -818,20 +843,7 @@ export const OrderService = {
       throw new AppError(409, "Order is no longer awaiting payment");
     }
 
-    // 2. Cart must have items, otherwise the user changed nothing.
-    const cart = await Cart.findOne({ user_id: userId, store_id: storeId })
-      .select("items")
-      .lean()
-      .exec();
-    if (!cart || !cart.items?.length) {
-      return {
-        cancelled: false,
-        reason: "CART_UNCHANGED",
-        order_id: String(orderId),
-      };
-    }
-
-    // 3. Make sure the customer did not actually pay (verify may not have
+    // 2. Make sure the customer did not actually pay (verify may not have
     //    reached us). Done outside the transaction (network call).
     const payment = await Payment.findOne({
       order_id: orderId,
@@ -873,7 +885,7 @@ export const OrderService = {
       }
     }
 
-    // 4. Cancel order + payment + stock + coupon atomically.
+    // 3. Cancel order + payment + stock + coupon atomically.
     const cancelledOrder = await runInTransaction(async (session) => {
       const cancelled = await Order.findOneAndUpdate(
         { _id: orderId, user_id: userId, status: "payment_pending" },
@@ -908,12 +920,33 @@ export const OrderService = {
       throw new AppError(409, "Order is no longer awaiting payment");
     }
 
-    // No notification: this is a silent system cancel, not a user-visible one.
+    // No notification: this is a silent system cancel.
     return {
       cancelled: true,
       reason: "CART_UPDATED",
       order_id: String(orderId),
     };
+  },
+
+  cancelPendingForCart: async ({ user_id, store_id }) => {
+    const userId = toObjectId(user_id, "user_id");
+    const storeId = toObjectId(store_id, "store_id");
+
+    const pending = await Order.findOne({
+      user_id: userId,
+      store_id: storeId,
+      status: "payment_pending",
+    })
+      .select("_id")
+      .lean()
+      .exec();
+    if (!pending) return null;
+
+    return OrderService.cancelPendingOrderOnCartChange({
+      user_id: userId,
+      store_id: storeId,
+      order_id: pending._id,
+    });
   },
 
   /* --------------------------------- Admin -------------------------------- */

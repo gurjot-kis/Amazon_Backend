@@ -5,6 +5,7 @@ import Store from "../models/store.model.js";
 import CartSettings from "../models/cart-settings.model.js";
 import ProductVariant from "../models/productVariant.model.js";
 import { AppError } from "../utils/AppError.js";
+import OrderService from "./order.service.js";
 
 const MAX_QTY_PER_ITEM = 10;
 
@@ -124,6 +125,9 @@ const summarize = (cart, storeId, productId, variantId) => {
     totalItems: cart ? cart.items.reduce((sum, i) => sum + i.quantity, 0) : 0,
   };
 };
+
+const cancelPendingOrder = (userId, storeId) =>
+  OrderService.cancelPendingForCart({ user_id: userId, store_id: storeId });
 
 export const CartService = {
   getUserCarts: async (userId) => {
@@ -263,6 +267,8 @@ export const CartService = {
       );
     }
 
+    await cancelPendingOrder(userId, storeId);
+
     const match = itemMatch(productId, variantId);
     const base = cartFilter(userId, storeId);
 
@@ -328,6 +334,8 @@ export const CartService = {
     quantity = parseQuantity(quantity);
     variantId = variantId || null;
 
+    await cancelPendingOrder(userId, storeId);
+
     const match = itemMatch(productId, variantId);
     const base = cartFilter(userId, storeId);
 
@@ -358,6 +366,7 @@ export const CartService = {
 
   clearCart: async (userId, storeId) => {
     assertObjectId(storeId, "storeId");
+    await cancelPendingOrder(userId, storeId);
     await Cart.updateOne(cartFilter(userId, storeId), { $set: { items: [] } });
   },
 
@@ -365,6 +374,8 @@ export const CartService = {
     assertObjectId(storeId, "storeId");
     assertObjectId(productId, "productId");
     if (variantId) assertObjectId(variantId, "variantId");
+
+    await cancelPendingOrder(userId, storeId);
 
     const match =
       variantId === undefined

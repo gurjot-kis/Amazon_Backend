@@ -3,6 +3,7 @@ import Payment, {
   PAYMENT_STATUSES,
 } from "../models/payment.model.js";
 import Order from "../models/order.model.js";
+import Cart from "../models/cart.model.js";
 import { AppError } from "../utils/AppError.js";
 import { toObjectId } from "../utils/object-id.js";
 import { runInTransaction } from "../utils/transaction.js";
@@ -103,6 +104,12 @@ const markPaid = async ({
       .lean()
       .exec();
     if (!order) throw new AppError(409, "Order is no longer awaiting payment");
+
+    await Cart.updateOne(
+      { user_id: order.user_id, store_id: order.store_id },
+      { $set: { items: [] } },
+      { session },
+    );
 
     return { payment, order, changed: true };
   });
