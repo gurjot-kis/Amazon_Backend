@@ -51,7 +51,8 @@ const CartSettingsSchema = new mongoose.Schema(
     },
     type: {
       type: String,
-      default: undefined,
+      default: "Product",
+      immutable: true,
     },
 
     status: {

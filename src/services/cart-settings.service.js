@@ -31,6 +31,7 @@ const parseNonNegativeNumber = (
 };
 
 const VALID_STATUSES = ["active", "inactive"];
+const CART_SETTINGS_TYPE = "Product";
 
 const parseStatus = (value) => {
   if (value === undefined || value === null || value === "") return undefined;
@@ -45,7 +46,7 @@ const parseStatus = (value) => {
 };
 
 const selectPublicFields =
-  "cart_settings_id handling_charge delivery_charge free_delivery_min_amount small_cart_charge small_cart_max_amount user_id role status _id createdAt updatedAt";
+  "cart_settings_id handling_charge delivery_charge free_delivery_min_amount small_cart_charge small_cart_max_amount user_id role status type _id createdAt updatedAt";
 
 const mapCartSettings = (doc) => {
   const user =
@@ -67,6 +68,7 @@ const mapCartSettings = (doc) => {
     user_name: user?.name || "",
     user_profile: user?.profilePicture || user?.avatar || "",
     role: String(doc.role || ""),
+    type: doc.type || CART_SETTINGS_TYPE,
     status: doc.status || "active",
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
@@ -167,7 +169,7 @@ export const computeCartSummary = (items, settings) => {
 };
 
 const deactivateOthers = (role, exceptId) => {
-  const filter = { role, status: "active" };
+  const filter = { role, type: CART_SETTINGS_TYPE, status: "active" };
   if (exceptId) filter._id = { $ne: exceptId };
   return CartSettings.updateMany(filter, { $set: { status: "inactive" } });
 };
@@ -215,6 +217,7 @@ export const CartSettingsService = {
       ),
       user_id: user_id || undefined,
       role: normalizedRole,
+      type: CART_SETTINGS_TYPE,
     };
 
     // No status sent: active only if nothing is active yet, otherwise inactive
@@ -380,6 +383,7 @@ export const CartSettingsService = {
       await deactivateOthers(doc.role, doc._id);
     }
     if (parsedStatus !== undefined) doc.status = parsedStatus;
+    doc.type = CART_SETTINGS_TYPE;
 
     await doc.save();
 
