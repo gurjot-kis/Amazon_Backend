@@ -812,7 +812,7 @@ export const OrderService = {
       return cancelled.toObject();
     });
 
-    if (result) notifyOrder(result, "cancelled");
+    // if (result) notifyOrder(result, "cancelled");
     return Boolean(result);
   },
 
