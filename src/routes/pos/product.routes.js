@@ -6,6 +6,18 @@ import { PosProductController } from "../../controllers/pos/product.controller.j
 const router = express.Router();
 
 router.get(
+  "/low-stock",
+  authMiddleware,
+  authorizeRoles(ROLES.VENDOR),
+  PosProductController.listLowStock,
+);
+router.get(
+  "/top-selling",
+  authMiddleware,
+  authorizeRoles(ROLES.VENDOR),
+  PosProductController.listTopSelling,
+);
+router.get(
   "/category/:categoryId",
   authMiddleware,
   authorizeRoles(ROLES.VENDOR),

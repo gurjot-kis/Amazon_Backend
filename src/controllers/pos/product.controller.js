@@ -42,6 +42,60 @@ export const PosProductController = {
     }
   },
 
+  listLowStock: async (req, res) => {
+    try {
+      const { store_id, page, limit } = req.query || {};
+      const { data, pagination } = await PosProductService.listLowStock({
+        vendor_id: req.user._id,
+        store_id,
+        page,
+        limit,
+      });
+
+      return sendSuccess(res, {
+        message: "Low stock products fetched successfully",
+        data,
+        pagination,
+      });
+    } catch (err) {
+      if (err instanceof AppError) {
+        return sendError(res, { code: err.statusCode, message: err.message });
+      }
+      console.error("[pos-product]", err);
+      return sendError(res, {
+        code: 500,
+        message: "Unable to fetch low stock products",
+      });
+    }
+  },
+
+  listTopSelling: async (req, res) => {
+    try {
+      const { store_id, page, limit } = req.query || {};
+      const { data, pagination } = await PosProductService.listTopSelling({
+        vendor_id: req.user._id,
+        store_id,
+        page,
+        limit,
+      });
+
+      return sendSuccess(res, {
+        message: "Top selling products fetched successfully",
+        data,
+        pagination,
+      });
+    } catch (err) {
+      if (err instanceof AppError) {
+        return sendError(res, { code: err.statusCode, message: err.message });
+      }
+      console.error("[pos-product]", err);
+      return sendError(res, {
+        code: 500,
+        message: "Unable to fetch top selling products",
+      });
+    }
+  },
+
   getDetails: async (req, res) => {
     try {
       const data = await PosProductService.getDetails({

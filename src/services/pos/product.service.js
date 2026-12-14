@@ -1,8 +1,17 @@
 import Store from "../../models/store.model.js";
 import Product from "../../models/product.model.js";
+import Order from "../../models/order.model.js";
 import ProductService from "../../services/product.service.js";
 import { AppError } from "../../utils/AppError.js";
 import { toObjectId } from "../../utils/object-id.js";
+import {
+  buildPagination,
+  paginateAggregate,
+  parsePagination,
+} from "../pagination.service.js";
+
+const LOW_STOCK_LIMIT = 6;
+const EXCLUDED_SALE_STATUSES = ["payment_pending", "cancelled"];
 
 const assertVendorStore = async (vendor_id, store_id) => {
   if (!store_id || !String(store_id).trim()) {
@@ -72,5 +81,100 @@ export const PosProductService = {
     return ProductService.getMobileProductById(String(productId), {
       user_id: vendorId,
     });
+  },
+
+  listLowStock: async ({ vendor_id, store_id, page, limit }) => {
+    const { storeId } = await assertVendorStore(vendor_id, store_id);
+    const paginationInput = parsePagination({ page, limit });
+    const filter = {
+      store_id: storeId,
+      status: "active",
+      stock: { $lt: LOW_STOCK_LIMIT },
+    };
+
+    const [products, total] = await Promise.all([
+      Product.find(filter)
+        .select("_id name mainImage stock sellingPrice currency stockStatus")
+        .sort({ stock: 1, name: 1 })
+        .skip(paginationInput.skip)
+        .limit(paginationInput.limit)
+        .lean()
+        .exec(),
+      Product.countDocuments(filter).exec(),
+    ]);
+
+    return {
+      data: products.map((product) => ({
+        _id: product._id,
+        name: product.name,
+        mainImage: product.mainImage || "",
+        stock: product.stock,
+        sellingPrice: product.sellingPrice,
+        currency: product.currency,
+        stockStatus: product.stockStatus,
+      })),
+      pagination: buildPagination(total, paginationInput),
+    };
+  },
+
+  listTopSelling: async ({ vendor_id, store_id, page, limit }) => {
+    const { storeId } = await assertVendorStore(vendor_id, store_id);
+    const paginationInput = parsePagination({ page, limit });
+
+    const { data, pagination } = await paginateAggregate(
+      Order,
+      [
+        {
+          $match: {
+            store_id: storeId,
+            status: { $nin: EXCLUDED_SALE_STATUSES },
+          },
+        },
+        { $unwind: "$items" },
+        {
+          $group: {
+            _id: "$items.product_id",
+            sold_quantity: { $sum: "$items.quantity" },
+            name: { $first: "$items.name" },
+            mainImage: { $first: "$items.mainImage" },
+            sellingPrice: { $first: "$items.sellingPrice" },
+          },
+        },
+        {
+          $lookup: {
+            from: "products",
+            localField: "_id",
+            foreignField: "_id",
+            as: "product",
+            pipeline: [
+              {
+                $project: {
+                  name: 1,
+                  mainImage: 1,
+                  sellingPrice: 1,
+                  currency: 1,
+                },
+              },
+            ],
+          },
+        },
+        { $unwind: { path: "$product", preserveNullAndEmptyArrays: true } },
+        { $sort: { sold_quantity: -1, _id: 1 } },
+      ],
+      paginationInput,
+    );
+
+    return {
+      data: data.map((row, index) => ({
+        _id: row._id,
+        name: row.product?.name || row.name || "",
+        mainImage: row.product?.mainImage || row.mainImage || "",
+        sellingPrice: row.product?.sellingPrice ?? row.sellingPrice ?? 0,
+        currency: row.product?.currency || "",
+        sold_quantity: row.sold_quantity,
+        rank: paginationInput.skip + index + 1,
+      })),
+      pagination,
+    };
   },
 };
