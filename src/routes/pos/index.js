@@ -2,11 +2,17 @@ import express from "express";
 import authRoutes from "./auth.routes.js";
 import vendorRoutes from "./vendor.routes.js";
 import reportRoutes from "./report.routes.js";
+import categoryRoutes from "./category.routes.js";
+import productRoutes from "./product.routes.js";
+import cartRoutes from "./cart.routes.js";
 
 const router = express.Router();
 
 router.use(authRoutes);
 router.use("/vendor", vendorRoutes);
 router.use(reportRoutes);
+router.use("/category", categoryRoutes);
+router.use("/product", productRoutes);
+router.use("/cart", cartRoutes);
 
 export default router;
