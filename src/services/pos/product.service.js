@@ -12,6 +12,10 @@ import {
 
 const LOW_STOCK_LIMIT = 6;
 const EXCLUDED_SALE_STATUSES = ["payment_pending", "cancelled"];
+const STOCK_STATUS_LABELS = {
+  in_stock: "In stock",
+  out_of_stock: "Out of stock",
+};
 
 const assertVendorStore = async (vendor_id, store_id) => {
   if (!store_id || !String(store_id).trim()) {
@@ -111,7 +115,8 @@ export const PosProductService = {
         stock: product.stock,
         sellingPrice: product.sellingPrice,
         currency: product.currency,
-        stockStatus: product.stockStatus,
+        stockStatus:
+          STOCK_STATUS_LABELS[product.stockStatus] || product.stockStatus,
       })),
       pagination: buildPagination(total, paginationInput),
     };
