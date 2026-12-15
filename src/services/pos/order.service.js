@@ -1,6 +1,28 @@
 import Order from "../../models/order.model.js";
+import Store from "../../models/store.model.js";
 import User from "../../models/user.model.js";
 import { OrderService } from "../../services/order.service.js";
+import { AppError } from "../../utils/AppError.js";
+import { toObjectId } from "../../utils/object-id.js";
+
+const assertVendorStore = async (vendor_id, store_id) => {
+  if (!store_id || !String(store_id).trim()) {
+    throw new AppError(400, "store_id is required");
+  }
+
+  const vendorId = toObjectId(vendor_id, "vendor_id");
+  const storeId = toObjectId(store_id, "store_id");
+  const store = await Store.findOne({ _id: storeId, vendor_id: vendorId })
+    .select("_id")
+    .lean()
+    .exec();
+
+  if (!store) {
+    throw new AppError(404, "Store not found");
+  }
+
+  return { vendorId, storeId };
+};
 
 const userImage = (user) => user?.profilePicture || user?.avatar || "";
 
@@ -44,5 +66,23 @@ export const PosOrderService = {
       })),
       pagination,
     };
+  },
+
+  placeOrder: async ({
+    vendor_id,
+    store_id,
+    address_id,
+    paymentMethod,
+    coupon_code,
+  }) => {
+    const { vendorId, storeId } = await assertVendorStore(vendor_id, store_id);
+
+    return OrderService.placeOrder({
+      user_id: vendorId,
+      store_id: String(storeId),
+      address_id,
+      paymentMethod,
+      coupon_code,
+    });
   },
 };

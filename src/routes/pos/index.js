@@ -5,6 +5,7 @@ import reportRoutes from "./report.routes.js";
 import categoryRoutes from "./category.routes.js";
 import productRoutes from "./product.routes.js";
 import cartRoutes from "./cart.routes.js";
+import orderRoutes from "./order.routes.js";
 
 const router = express.Router();
 
@@ -14,5 +15,6 @@ router.use(reportRoutes);
 router.use("/category", categoryRoutes);
 router.use("/product", productRoutes);
 router.use("/cart", cartRoutes);
+router.use("/order", orderRoutes);
 
 export default router;

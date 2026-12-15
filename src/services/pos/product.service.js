@@ -1,5 +1,6 @@
 import Store from "../../models/store.model.js";
 import Product from "../../models/product.model.js";
+import ProductVariant from "../../models/productVariant.model.js";
 import Order from "../../models/order.model.js";
 import ProductService from "../../services/product.service.js";
 import { AppError } from "../../utils/AppError.js";
@@ -36,6 +37,61 @@ const assertVendorStore = async (vendor_id, store_id) => {
   return { vendorId, storeId };
 };
 
+const mapVariant = (variant) => ({
+  _id: variant._id,
+  sku: variant.sku || "",
+  price: variant.price,
+  sellingPrice: variant.sellingPrice,
+  costPrice: variant.costPrice,
+  stock: variant.stock,
+  stockStatus: variant.stockStatus,
+  images: variant.images || [],
+  attributes: (variant.combination || []).map((item) => ({
+    type: {
+      _id: item.variant_type_id?._id || null,
+      name: item.variant_type_id?.name || "",
+    },
+    option: {
+      _id: item.variant_option_id?._id || null,
+      value: item.variant_option_id?.value || "",
+      label:
+        item.variant_option_id?.label || item.variant_option_id?.value || "",
+    },
+  })),
+});
+
+const attachVariants = async (products) => {
+  const productIds = products
+    .filter((product) => product.hasVariants)
+    .map((product) => product._id);
+
+  if (!productIds.length) {
+    return products.map((product) => ({ ...product, variants: [] }));
+  }
+
+  const variants = await ProductVariant.find({
+    product_id: { $in: productIds },
+    status: "active",
+  })
+    .populate("combination.variant_type_id", "name _id")
+    .populate("combination.variant_option_id", "value label _id")
+    .lean()
+    .exec();
+
+  const variantsByProduct = new Map();
+  for (const variant of variants) {
+    const key = String(variant.product_id);
+    const list = variantsByProduct.get(key) || [];
+    list.push(mapVariant(variant));
+    variantsByProduct.set(key, list);
+  }
+
+  return products.map((product) => ({
+    ...product,
+    variants: variantsByProduct.get(String(product._id)) || [],
+  }));
+};
+
 export const PosProductService = {
   listByCategory: async ({
     vendor_id,
@@ -52,7 +108,7 @@ export const PosProductService = {
     const { vendorId, storeId } = await assertVendorStore(vendor_id, store_id);
     toObjectId(category_id, "category_id");
 
-    return ProductService.getProductsByCategoryId({
+    const result = await ProductService.getProductsByCategoryId({
       category_id: String(category_id).trim(),
       store_id: String(storeId),
       user_id: vendorId,
@@ -60,6 +116,11 @@ export const PosProductService = {
       limit,
       search,
     });
+
+    return {
+      ...result,
+      data: await attachVariants(result.data || []),
+    };
   },
 
   getDetails: async ({ vendor_id, store_id, product_id }) => {
