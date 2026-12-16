@@ -123,6 +123,27 @@ export const PosProductService = {
     };
   },
 
+  searchByName: async ({ vendor_id, store_id, name, page, limit }) => {
+    const term = String(name || "").trim();
+    if (!term) {
+      throw new AppError(400, "name is required");
+    }
+
+    const { storeId } = await assertVendorStore(vendor_id, store_id);
+    const result = await ProductService.getAllProducts({
+      store_id: String(storeId),
+      search: term,
+      status: "active",
+      page,
+      limit,
+    });
+
+    return {
+      ...result,
+      data: await attachVariants(result.data || []),
+    };
+  },
+
   getDetails: async ({ vendor_id, store_id, product_id }) => {
     if (!product_id || !String(product_id).trim()) {
       throw new AppError(400, "product_id is required");

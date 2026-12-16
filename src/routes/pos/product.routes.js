@@ -18,6 +18,12 @@ router.get(
   PosProductController.listTopSelling,
 );
 router.get(
+  "/search",
+  authMiddleware,
+  authorizeRoles(ROLES.VENDOR),
+  PosProductController.searchByName,
+);
+router.get(
   "/category/:categoryId",
   authMiddleware,
   authorizeRoles(ROLES.VENDOR),

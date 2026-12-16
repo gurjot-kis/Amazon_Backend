@@ -96,6 +96,31 @@ export const PosProductController = {
     }
   },
 
+  searchByName: async (req, res) => {
+    try {
+      const { store_id, name, page, limit } = req.query || {};
+      const { data, pagination } = await PosProductService.searchByName({
+        vendor_id: req.user._id,
+        store_id,
+        name,
+        page,
+        limit,
+      });
+
+      return sendSuccess(res, {
+        message: "Products fetched successfully",
+        data,
+        pagination,
+      });
+    } catch (err) {
+      if (err instanceof AppError) {
+        return sendError(res, { code: err.statusCode, message: err.message });
+      }
+      console.error("[pos-product]", err);
+      return sendError(res, { code: 500, message: "Unable to search products" });
+    }
+  },
+
   getDetails: async (req, res) => {
     try {
       const data = await PosProductService.getDetails({
