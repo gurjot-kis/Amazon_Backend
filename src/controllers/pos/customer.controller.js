@@ -43,11 +43,12 @@ export const PosCustomerController = {
   addCustomer: async (req, res) => {
     const uploadedPath = req.file?.path || "";
     try {
-      const { name, email, phone, countryCode } = req.body || {};
-      const store_id = req.body?.store_id || req.query?.store_id;
+      const body = req.body || {};
+      const { name, email, phone, countryCode } = body;
+      const store_id = body.store_id || req.query?.store_id;
       const profilePicture = req.file
         ? `/uploads/profiles/${req.file.filename}`
-        : req.body?.profilePicture;
+        : body.profilePicture;
       const data = await PosCustomerService.addCustomer({
         vendor_id: req.user._id,
         store_id,
@@ -57,6 +58,20 @@ export const PosCustomerController = {
         countryCode,
         profilePicture,
         uploadedPath,
+        address: {
+          fullName: body.fullName,
+          addressLine1: body.addressLine1,
+          addressLine2: body.addressLine2,
+          label: body.label,
+          landmark: body.landmark,
+          city: body.city,
+          state: body.state,
+          country: body.country,
+          pincode: body.pincode,
+          isDefault: body.isDefault,
+          latitude: body.latitude,
+          longitude: body.longitude,
+        },
       });
 
       return sendSuccess(res, {
@@ -74,6 +89,57 @@ export const PosCustomerController = {
       }
       console.error("[pos-customer]", err);
       return sendError(res, { code: 500, message: "Unable to add customer" });
+    }
+  },
+
+  editCustomer: async (req, res) => {
+    const uploadedPath = req.file?.path || "";
+    try {
+      const body = req.body || {};
+      const store_id = body.store_id || req.query?.store_id;
+      const profilePicture = req.file
+        ? `/uploads/profiles/${req.file.filename}`
+        : body.profilePicture;
+      const data = await PosCustomerService.updateCustomer({
+        vendor_id: req.user._id,
+        store_id,
+        customer_id: req.params?.customerId,
+        name: body.name,
+        email: body.email,
+        phone: body.phone,
+        countryCode: body.countryCode,
+        profilePicture,
+        uploadedPath,
+        address: {
+          fullName: body.fullName,
+          addressLine1: body.addressLine1,
+          addressLine2: body.addressLine2,
+          label: body.label,
+          landmark: body.landmark,
+          city: body.city,
+          state: body.state,
+          country: body.country,
+          pincode: body.pincode,
+          isDefault: body.isDefault,
+          latitude: body.latitude,
+          longitude: body.longitude,
+        },
+      });
+
+      return sendSuccess(res, {
+        message: "Customer updated successfully",
+        data,
+      });
+    } catch (err) {
+      removeUpload(uploadedPath);
+      if (err instanceof AppError) {
+        return sendError(res, { code: err.statusCode, message: err.message });
+      }
+      if (err?.code === 11000) {
+        return sendError(res, { code: 409, message: "Email already in use" });
+      }
+      console.error("[pos-customer]", err);
+      return sendError(res, { code: 500, message: "Unable to update customer" });
     }
   },
 };

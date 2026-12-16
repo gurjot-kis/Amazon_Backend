@@ -26,5 +26,10 @@ router.use(authMiddleware, authorizeRoles(ROLES.VENDOR));
 
 router.get("/list", PosCustomerController.listCustomers);
 router.post("/", optionalProfilePicture, PosCustomerController.addCustomer);
+router.put(
+  "/:customerId",
+  optionalProfilePicture,
+  PosCustomerController.editCustomer,
+);
 
 export default router;
