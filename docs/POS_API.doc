@@ -1,0 +1,514 @@
+<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+<meta charset="utf-8">
+<title>POS API</title>
+<style>
+  body { font-family: Calibri, Arial, sans-serif; font-size: 11pt; color: #222; }
+  h1 { font-size: 22pt; }
+  h2 { font-size: 16pt; margin-top: 22pt; }
+  h3 { font-size: 13pt; margin-top: 14pt; }
+  table { border-collapse: collapse; width: 100%; margin: 8pt 0 12pt; }
+  th, td { border: 1px solid #999; padding: 6px 8px; vertical-align: top; text-align: left; }
+  th { background: #f2f2f2; }
+  code { font-family: Consolas, monospace; }
+</style>
+</head>
+<body>
+
+<h1>POS API</h1>
+<p>Base URL (local): <code>http://localhost:3000/api/pos</code></p>
+<p>Base URL (server): <code>http://103.164.67.226:9001/api/pos</code></p>
+<p>Every success response uses <code>success</code>, <code>code</code>, <code>message</code>, and <code>data</code>. List APIs also return <code>pagination</code>.</p>
+<p>Protected APIs require the header <code>Authorization: Bearer &lt;token&gt;</code>. The token comes from the login API.</p>
+
+<h2>1. Login</h2>
+<p><b>Method:</b> POST</p>
+<p><b>URL:</b> <code>/api/pos/login</code></p>
+<p><b>Auth:</b> None. The account role must be Vendor.</p>
+<h3>Sending parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Where</th><th>Required</th><th>Description</th></tr>
+  <tr><td>email</td><td>body</td><td>Yes</td><td>Vendor email</td></tr>
+  <tr><td>password</td><td>body</td><td>Yes</td><td>Vendor password</td></tr>
+</table>
+<h3>Response parameters</h3>
+<p><code>data</code> contains:</p>
+<table>
+  <tr><th>Parameter</th><th>Description</th></tr>
+  <tr><td>_id</td><td>User id</td></tr>
+  <tr><td>user_id</td><td>Public user id</td></tr>
+  <tr><td>name</td><td>Vendor name</td></tr>
+  <tr><td>email</td><td>Vendor email</td></tr>
+  <tr><td>phone</td><td>Phone number</td></tr>
+  <tr><td>countryCode</td><td>Country code, default +91</td></tr>
+  <tr><td>role</td><td>Vendor</td></tr>
+  <tr><td>status</td><td>1 active, 0 inactive</td></tr>
+  <tr><td>profilePicture</td><td>Profile image path</td></tr>
+  <tr><td>token</td><td>JWT used as the Bearer token</td></tr>
+  <tr><td>store_id</td><td>Primary store id, the store with is_default true</td></tr>
+</table>
+<p><b>Message:</b> Login successful</p>
+
+<h2>2. Logout</h2>
+<p><b>Method:</b> POST</p>
+<p><b>URL:</b> <code>/api/pos/logout</code></p>
+<p><b>Auth:</b> Bearer token</p>
+<h3>Sending parameters</h3>
+<p>None.</p>
+<h3>Response parameters</h3>
+<p><code>data</code> is <code>null</code>.</p>
+<p><b>Message:</b> Logged out successfully</p>
+
+<h2>3. Change password</h2>
+<p><b>Method:</b> POST</p>
+<p><b>URL:</b> <code>/api/pos/change-password</code></p>
+<p><b>Auth:</b> Bearer token</p>
+<h3>Sending parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Where</th><th>Required</th><th>Description</th></tr>
+  <tr><td>newPassword</td><td>body</td><td>Yes</td><td>New password, minimum 6 characters</td></tr>
+  <tr><td>confirmnewPassword</td><td>body</td><td>Yes</td><td>Must match newPassword</td></tr>
+</table>
+<h3>Response parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Description</th></tr>
+  <tr><td>user_id</td><td>Public user id</td></tr>
+  <tr><td>email</td><td>Account email</td></tr>
+</table>
+<p><b>Message:</b> Password changed successfully</p>
+
+<h2>4. Forgot password</h2>
+<p><b>Method:</b> POST</p>
+<p><b>URL:</b> <code>/api/pos/forgot-password</code></p>
+<p><b>Auth:</b> None</p>
+<h3>Sending parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Where</th><th>Required</th><th>Description</th></tr>
+  <tr><td>email</td><td>body</td><td>Yes</td><td>Account email. An OTP is sent to this address.</td></tr>
+</table>
+<h3>Response parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Description</th></tr>
+  <tr><td>email</td><td>Email the OTP was sent to</td></tr>
+</table>
+<p><b>Message:</b> OTP sent to your email address</p>
+
+<h2>5. Verify OTP</h2>
+<p><b>Method:</b> POST</p>
+<p><b>URL:</b> <code>/api/pos/verify-otp</code></p>
+<p><b>Auth:</b> None</p>
+<h3>Sending parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Where</th><th>Required</th><th>Description</th></tr>
+  <tr><td>email</td><td>body</td><td>Yes</td><td>Same email used in forgot password</td></tr>
+  <tr><td>otp</td><td>body</td><td>Yes</td><td>6-digit OTP from the email</td></tr>
+</table>
+<h3>Response parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Description</th></tr>
+  <tr><td>resetToken</td><td>Token used by reset password. Valid for 15 minutes.</td></tr>
+</table>
+<p><b>Message:</b> OTP verified successfully</p>
+
+<h2>6. Reset password</h2>
+<p><b>Method:</b> POST</p>
+<p><b>URL:</b> <code>/api/pos/reset-password</code></p>
+<p><b>Auth:</b> None</p>
+<h3>Sending parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Where</th><th>Required</th><th>Description</th></tr>
+  <tr><td>resetToken</td><td>body</td><td>Yes</td><td>Token from verify OTP</td></tr>
+  <tr><td>newPassword</td><td>body</td><td>Yes</td><td>New password, minimum 6 characters</td></tr>
+  <tr><td>confirmPassword</td><td>body</td><td>Yes</td><td>Must match newPassword</td></tr>
+</table>
+<h3>Response parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Description</th></tr>
+  <tr><td>email</td><td>Account email</td></tr>
+</table>
+<p><b>Message:</b> Password reset successfully</p>
+
+<h2>7. Vendor orders</h2>
+<p><b>Method:</b> GET</p>
+<p><b>URL:</b> <code>/api/pos/vendor/orders</code></p>
+<p><b>Auth:</b> Bearer token. Role must be Vendor.</p>
+<h3>Sending parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Where</th><th>Required</th><th>Description</th></tr>
+  <tr><td>page</td><td>query</td><td>No</td><td>Page number. Default 1.</td></tr>
+  <tr><td>limit</td><td>query</td><td>No</td><td>Page size. Default 10.</td></tr>
+  <tr><td>store_id</td><td>query</td><td>No</td><td>Limit results to one store owned by the vendor.</td></tr>
+  <tr><td>status</td><td>query</td><td>No</td><td>placed, confirmed, packed, shipped, delivered, cancelled</td></tr>
+  <tr><td>search</td><td>query</td><td>No</td><td>Customer name, city, or item name</td></tr>
+</table>
+<h3>Response parameters</h3>
+<p><code>data</code> is an array of orders. Each order contains:</p>
+<table>
+  <tr><th>Parameter</th><th>Description</th></tr>
+  <tr><td>_id</td><td>Order id</td></tr>
+  <tr><td>store</td><td>Object with _id, name, logo</td></tr>
+  <tr><td>customerName</td><td>Customer name</td></tr>
+  <tr><td>phone</td><td>Customer phone</td></tr>
+  <tr><td>city</td><td>Customer city</td></tr>
+  <tr><td>totalItems</td><td>Total item quantity</td></tr>
+  <tr><td>vendorTotal</td><td>Sum of item totals</td></tr>
+  <tr><td>grandTotal</td><td>Order total</td></tr>
+  <tr><td>paymentMethod</td><td>Payment method</td></tr>
+  <tr><td>paymentReceived</td><td>0 or 1</td></tr>
+  <tr><td>status</td><td>Current order status</td></tr>
+  <tr><td>nextStatuses</td><td>Statuses the vendor can set next</td></tr>
+  <tr><td>createdAt</td><td>Order date</td></tr>
+  <tr><td>itemNames</td><td>Up to two item names</td></tr>
+  <tr><td>previewImage</td><td>First item image</td></tr>
+  <tr><td>moreItems</td><td>Count of items beyond the two names</td></tr>
+</table>
+<p><code>pagination</code> contains <code>total</code>, <code>page</code>, <code>limit</code>, <code>totalPages</code>, <code>hasNextPage</code>, <code>hasPrevPage</code>.</p>
+<p><b>Message:</b> Orders fetched successfully</p>
+
+<h2>8. Vendor stores</h2>
+<p><b>Method:</b> GET</p>
+<p><b>URL:</b> <code>/api/pos/vendor/store</code></p>
+<p><b>Auth:</b> Bearer token. Role must be Vendor.</p>
+<p>Returns every store for the logged-in vendor. The store with <code>is_default: true</code> is first.</p>
+<h3>Sending parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Where</th><th>Required</th><th>Description</th></tr>
+  <tr><td>page</td><td>query</td><td>No</td><td>Page number. Default 1.</td></tr>
+  <tr><td>limit</td><td>query</td><td>No</td><td>Page size. Default 10, maximum 100.</td></tr>
+  <tr><td>search</td><td>query</td><td>No</td><td>Matches store_name</td></tr>
+  <tr><td>status</td><td>query</td><td>No</td><td>active, inactive, suspended</td></tr>
+  <tr><td>verification_status</td><td>query</td><td>No</td><td>pending, verified, rejected</td></tr>
+</table>
+<h3>Response parameters</h3>
+<p><code>data</code> is an array of stores. Each store contains:</p>
+<table>
+  <tr><th>Parameter</th><th>Description</th></tr>
+  <tr><td>_id</td><td>Store id</td></tr>
+  <tr><td>vendor_id</td><td>Owner vendor id</td></tr>
+  <tr><td>store_name</td><td>Store name</td></tr>
+  <tr><td>store_description</td><td>Description</td></tr>
+  <tr><td>store_logo</td><td>Logo path</td></tr>
+  <tr><td>store_banner</td><td>Banner path</td></tr>
+  <tr><td>email</td><td>Store email</td></tr>
+  <tr><td>phone</td><td>Store phone</td></tr>
+  <tr><td>address</td><td>Street address</td></tr>
+  <tr><td>country</td><td>Country</td></tr>
+  <tr><td>state</td><td>State</td></tr>
+  <tr><td>city</td><td>City</td></tr>
+  <tr><td>postal_code</td><td>Postal code</td></tr>
+  <tr><td>location</td><td>GeoJSON point, coordinates [longitude, latitude]</td></tr>
+  <tr><td>gst_number</td><td>GST number</td></tr>
+  <tr><td>verification_status</td><td>pending, verified, or rejected</td></tr>
+  <tr><td>status</td><td>active, inactive, or suspended</td></tr>
+  <tr><td>is_default</td><td>true for the primary store</td></tr>
+  <tr><td>verified_at</td><td>Verification date</td></tr>
+  <tr><td>rejection_reason</td><td>Reason when rejected</td></tr>
+  <tr><td>timings</td><td>Day, is_closed, open_time, close_time</td></tr>
+  <tr><td>createdAt</td><td>Created date</td></tr>
+  <tr><td>updatedAt</td><td>Updated date</td></tr>
+</table>
+<p><code>pagination</code> contains <code>total</code>, <code>page</code>, <code>limit</code>, <code>totalPages</code>, <code>hasNextPage</code>, <code>hasPrevPage</code>.</p>
+<p><b>Message:</b> Stores fetched successfully</p>
+
+<h2>9. Report</h2>
+<p><b>Method:</b> GET</p>
+<p><b>URL:</b> <code>/api/pos/report</code></p>
+<p><b>Auth:</b> Bearer token. Role must be Vendor.</p>
+<p>Dates use India time (Asia/Kolkata). Week runs Monday through Sunday. <code>payment_pending</code> and <code>cancelled</code> orders are excluded. <code>revenue</code> equals <code>total_sales</code>. <code>refunds</code> is 0.</p>
+<h3>Sending parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Where</th><th>Required</th><th>Description</th></tr>
+  <tr><td>store_id</td><td>query</td><td>Yes</td><td>Store owned by the logged-in vendor</td></tr>
+  <tr><td>filter</td><td>query</td><td>No</td><td>today, week, month, or custom. Omit for all dates.</td></tr>
+  <tr><td>start_date</td><td>query</td><td>When filter is custom</td><td>YYYY-MM-DD. Included in the range.</td></tr>
+  <tr><td>end_date</td><td>query</td><td>When filter is custom</td><td>YYYY-MM-DD. Included in the range. Cannot be before start_date.</td></tr>
+</table>
+<p>Examples:</p>
+<ul>
+  <li><code>/api/pos/report?store_id=STORE_ID&amp;filter=today</code></li>
+  <li><code>/api/pos/report?store_id=STORE_ID&amp;filter=week</code></li>
+  <li><code>/api/pos/report?store_id=STORE_ID&amp;filter=month</code></li>
+  <li><code>/api/pos/report?store_id=STORE_ID&amp;filter=custom&amp;start_date=2026-11-01&amp;end_date=2026-11-30</code></li>
+</ul>
+<h3>Response parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Description</th></tr>
+  <tr><td>store_id</td><td>Requested store id</td></tr>
+  <tr><td>filter</td><td>today, week, month, custom, or all</td></tr>
+  <tr><td>start_date</td><td>Range start, or null when filter is all</td></tr>
+  <tr><td>end_date</td><td>Range end, or null when filter is all</td></tr>
+  <tr><td>total_sales</td><td>Sum of order grand totals</td></tr>
+  <tr><td>total_orders</td><td>Number of orders</td></tr>
+  <tr><td>revenue</td><td>Same value as total_sales</td></tr>
+  <tr><td>refunds</td><td>0</td></tr>
+</table>
+<p><b>Message:</b> Report fetched successfully</p>
+
+<h2>10. Category list</h2>
+<p><b>Method:</b> GET</p>
+<p><b>URL:</b> <code>/api/pos/category/list</code></p>
+<p><b>Auth:</b> Bearer token. Role must be Vendor. The store must belong to that vendor.</p>
+<h3>Sending parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Where</th><th>Required</th><th>Description</th></tr>
+  <tr><td>store_id</td><td>query</td><td>Yes</td><td>Store owned by the logged-in vendor</td></tr>
+  <tr><td>page</td><td>query</td><td>No</td><td>Page number. Default 1.</td></tr>
+  <tr><td>limit</td><td>query</td><td>No</td><td>Page size. Default 10.</td></tr>
+</table>
+<h3>Response parameters</h3>
+<p><code>data</code> is an array of categories. Each category contains:</p>
+<table>
+  <tr><th>Parameter</th><th>Description</th></tr>
+  <tr><td>_id</td><td>Category id</td></tr>
+  <tr><td>name</td><td>Category name</td></tr>
+  <tr><td>parent_id</td><td>Parent category id, or null for a root category</td></tr>
+  <tr><td>category_image</td><td>Category image path</td></tr>
+  <tr><td>description</td><td>Category description</td></tr>
+  <tr><td>children</td><td>Nested categories with the same fields</td></tr>
+</table>
+<p><code>pagination</code> contains <code>total</code>, <code>page</code>, <code>limit</code>, <code>totalPages</code>, <code>hasNextPage</code>, <code>hasPrevPage</code>.</p>
+<p><b>Message:</b> Categories fetched successfully</p>
+
+<h2>11. Products by category</h2>
+<p><b>Method:</b> GET</p>
+<p><b>URL:</b> <code>/api/pos/product/category/:categoryId</code></p>
+<p><b>Auth:</b> Bearer token. Role must be Vendor. The store must belong to that vendor.</p>
+<h3>Sending parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Where</th><th>Required</th><th>Description</th></tr>
+  <tr><td>categoryId</td><td>path</td><td>Yes</td><td>Category id</td></tr>
+  <tr><td>store_id</td><td>query</td><td>Yes</td><td>Store owned by the logged-in vendor</td></tr>
+  <tr><td>page</td><td>query</td><td>No</td><td>Page number. Default 1.</td></tr>
+  <tr><td>limit</td><td>query</td><td>No</td><td>Page size. Default 10.</td></tr>
+  <tr><td>search</td><td>query</td><td>No</td><td>Matches product name</td></tr>
+</table>
+<h3>Response parameters</h3>
+<p><code>data</code> is an array of products. Each product contains:</p>
+<table>
+  <tr><th>Parameter</th><th>Description</th></tr>
+  <tr><td>_id</td><td>Product id</td></tr>
+  <tr><td>name</td><td>Product name</td></tr>
+  <tr><td>mainImage</td><td>Main image path</td></tr>
+  <tr><td>sku</td><td>SKU</td></tr>
+  <tr><td>price</td><td>MRP</td></tr>
+  <tr><td>sellingPrice</td><td>Selling price</td></tr>
+  <tr><td>costPrice</td><td>Cost price</td></tr>
+  <tr><td>currency</td><td>Currency</td></tr>
+  <tr><td>stock</td><td>Stock quantity</td></tr>
+  <tr><td>stockStatus</td><td>Stock status</td></tr>
+  <tr><td>status</td><td>Product status</td></tr>
+  <tr><td>hasVariants</td><td>true when the product has variants</td></tr>
+  <tr><td>category</td><td>Object with _id, name, category_image</td></tr>
+  <tr><td>store</td><td>Object with _id, store_name, store_logo</td></tr>
+  <tr><td>unit</td><td>Unit</td></tr>
+  <tr><td>priceRange</td><td>min and max selling price when the product has variants, otherwise null</td></tr>
+  <tr><td>createdAt</td><td>Created date</td></tr>
+  <tr><td>isNotifyEnabled</td><td>true when a notify request exists</td></tr>
+  <tr><td>notifyRequestId</td><td>Notify request id, or null</td></tr>
+</table>
+<p><code>pagination</code> contains <code>total</code>, <code>page</code>, <code>limit</code>, <code>totalPages</code>, <code>hasNextPage</code>, <code>hasPrevPage</code>.</p>
+<p><b>Message:</b> Products fetched successfully for the category</p>
+
+<h2>12. Product details</h2>
+<p><b>Method:</b> GET</p>
+<p><b>URL:</b> <code>/api/pos/product/:productId/details</code></p>
+<p><b>Auth:</b> Bearer token. Role must be Vendor. The product must belong to a store owned by that vendor.</p>
+<h3>Sending parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Where</th><th>Required</th><th>Description</th></tr>
+  <tr><td>productId</td><td>path</td><td>Yes</td><td>Product id</td></tr>
+  <tr><td>store_id</td><td>query</td><td>Yes</td><td>Store owned by the logged-in vendor</td></tr>
+</table>
+<h3>Response parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Description</th></tr>
+  <tr><td>_id</td><td>Product id</td></tr>
+  <tr><td>name</td><td>Product name</td></tr>
+  <tr><td>store</td><td>Object with _id, store_name, store_logo</td></tr>
+  <tr><td>slug</td><td>Product slug</td></tr>
+  <tr><td>description</td><td>Full description</td></tr>
+  <tr><td>short_description</td><td>Short description</td></tr>
+  <tr><td>mainImage</td><td>Main image path</td></tr>
+  <tr><td>featuredImages</td><td>Additional image paths</td></tr>
+  <tr><td>sku</td><td>SKU</td></tr>
+  <tr><td>currency</td><td>Currency</td></tr>
+  <tr><td>costPrice</td><td>Cost price</td></tr>
+  <tr><td>sellingPrice</td><td>Selling price</td></tr>
+  <tr><td>price</td><td>MRP</td></tr>
+  <tr><td>stock</td><td>Stock quantity</td></tr>
+  <tr><td>stockStatus</td><td>Stock status</td></tr>
+  <tr><td>status</td><td>Product status</td></tr>
+  <tr><td>category</td><td>Object with _id, name, category_image</td></tr>
+  <tr><td>unit</td><td>Unit</td></tr>
+  <tr><td>hasVariants</td><td>true when the product has variants</td></tr>
+  <tr><td>isNotifyEnabled</td><td>true when a notify request exists</td></tr>
+  <tr><td>notifyMeId</td><td>Notify request id, or null</td></tr>
+  <tr><td>variantTypes</td><td>Variant type list</td></tr>
+  <tr><td>swatches</td><td>Variant options, prices, stock, and images</td></tr>
+</table>
+<p><b>Message:</b> Product fetched successfully</p>
+
+<h2>13. Add cart item</h2>
+<p><b>Method:</b> POST</p>
+<p><b>URL:</b> <code>/api/pos/cart/items</code></p>
+<p><b>Auth:</b> Bearer token. Role must be Vendor. The cart belongs to that vendor, and the store must be one they own.</p>
+<h3>Sending parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Where</th><th>Required</th><th>Description</th></tr>
+  <tr><td>store_id</td><td>query or body</td><td>Yes</td><td>Store owned by the logged-in vendor</td></tr>
+  <tr><td>productId</td><td>body</td><td>Yes</td><td>Product id</td></tr>
+  <tr><td>variantId</td><td>body</td><td>When the product has variants</td><td>Variant id. Send null when the product has no variants.</td></tr>
+  <tr><td>quantity</td><td>body</td><td>No</td><td>Quantity to add. Default 1.</td></tr>
+</table>
+<h3>Response parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Description</th></tr>
+  <tr><td>storeId</td><td>Store id</td></tr>
+  <tr><td>productId</td><td>Product id</td></tr>
+  <tr><td>variantId</td><td>Variant id, or null</td></tr>
+  <tr><td>quantity</td><td>Quantity of this line after the update</td></tr>
+  <tr><td>totalItems</td><td>Total quantity in the cart</td></tr>
+</table>
+<p><b>Message:</b> Item added to cart</p>
+
+<h2>14. Get cart</h2>
+<p><b>Method:</b> GET</p>
+<p><b>URL:</b> <code>/api/pos/cart</code></p>
+<p><b>Auth:</b> Bearer token. Role must be Vendor.</p>
+<h3>Sending parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Where</th><th>Required</th><th>Description</th></tr>
+  <tr><td>store_id</td><td>query or body</td><td>Yes</td><td>Store owned by the logged-in vendor</td></tr>
+</table>
+<h3>Response parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Description</th></tr>
+  <tr><td>storeId</td><td>Store id</td></tr>
+  <tr><td>items</td><td>Cart lines. Each line has productId, variantId, name, slug, image, currency, unitPrice, quantity, lineTotal, and variant.</td></tr>
+  <tr><td>totalItems</td><td>Total quantity in the cart</td></tr>
+  <tr><td>subtotal</td><td>Sum of line totals</td></tr>
+  <tr><td>deliveryFee</td><td>Delivery fee</td></tr>
+  <tr><td>handlingFee</td><td>Handling fee</td></tr>
+  <tr><td>smallCartFee</td><td>Small cart fee</td></tr>
+  <tr><td>grandTotal</td><td>subtotal plus fees</td></tr>
+</table>
+<p><b>Message:</b> Cart fetched successfully</p>
+
+<h2>15. Decrement cart item</h2>
+<p><b>Method:</b> PATCH</p>
+<p><b>URL:</b> <code>/api/pos/cart/items/decrement</code></p>
+<p><b>Auth:</b> Bearer token. Role must be Vendor.</p>
+<h3>Sending parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Where</th><th>Required</th><th>Description</th></tr>
+  <tr><td>store_id</td><td>query or body</td><td>Yes</td><td>Store owned by the logged-in vendor</td></tr>
+  <tr><td>productId</td><td>body</td><td>Yes</td><td>Product id</td></tr>
+  <tr><td>variantId</td><td>body</td><td>No</td><td>Variant id, or null</td></tr>
+  <tr><td>quantity</td><td>body</td><td>No</td><td>Quantity to subtract. Default 1.</td></tr>
+</table>
+<h3>Response parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Description</th></tr>
+  <tr><td>storeId</td><td>Store id</td></tr>
+  <tr><td>productId</td><td>Product id</td></tr>
+  <tr><td>variantId</td><td>Variant id, or null</td></tr>
+  <tr><td>quantity</td><td>Quantity of this line after the update</td></tr>
+  <tr><td>totalItems</td><td>Total quantity in the cart</td></tr>
+</table>
+<p><b>Message:</b> Cart updated successfully</p>
+
+<h2>16. Remove cart item</h2>
+<p><b>Method:</b> DELETE</p>
+<p><b>URL:</b> <code>/api/pos/cart/items</code></p>
+<p><b>Auth:</b> Bearer token. Role must be Vendor.</p>
+<h3>Sending parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Where</th><th>Required</th><th>Description</th></tr>
+  <tr><td>store_id</td><td>query or body</td><td>Yes</td><td>Store owned by the logged-in vendor</td></tr>
+  <tr><td>productId</td><td>body</td><td>Yes</td><td>Product id</td></tr>
+  <tr><td>variantId</td><td>body</td><td>No</td><td>Variant id, or null</td></tr>
+</table>
+<h3>Response parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Description</th></tr>
+  <tr><td>storeId</td><td>Store id</td></tr>
+  <tr><td>productId</td><td>Product id</td></tr>
+  <tr><td>variantId</td><td>Variant id, or null</td></tr>
+  <tr><td>quantity</td><td>0 after the item is removed</td></tr>
+  <tr><td>totalItems</td><td>Total quantity left in the cart</td></tr>
+</table>
+<p><b>Message:</b> Item removed from cart</p>
+
+<h2>17. Clear cart</h2>
+<p><b>Method:</b> DELETE</p>
+<p><b>URL:</b> <code>/api/pos/cart</code></p>
+<p><b>Auth:</b> Bearer token. Role must be Vendor.</p>
+<h3>Sending parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Where</th><th>Required</th><th>Description</th></tr>
+  <tr><td>store_id</td><td>query or body</td><td>Yes</td><td>Store owned by the logged-in vendor</td></tr>
+</table>
+<h3>Response parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Description</th></tr>
+  <tr><td>storeId</td><td>Store id</td></tr>
+  <tr><td>totalItems</td><td>0</td></tr>
+</table>
+<p><b>Message:</b> Cart cleared successfully</p>
+
+<h2>18. Low stock products</h2>
+<p><b>Method:</b> GET</p>
+<p><b>URL:</b> <code>/api/pos/product/low-stock</code></p>
+<p><b>Auth:</b> Bearer token. Role must be Vendor. The store must belong to that vendor.</p>
+<p>Returns active products in the store whose stock is less than 5. Lowest stock is first.</p>
+<h3>Sending parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Where</th><th>Required</th><th>Description</th></tr>
+  <tr><td>store_id</td><td>query</td><td>Yes</td><td>Store owned by the logged-in vendor</td></tr>
+  <tr><td>page</td><td>query</td><td>No</td><td>Page number. Default 1.</td></tr>
+  <tr><td>limit</td><td>query</td><td>No</td><td>Page size. Default 10, maximum 100.</td></tr>
+</table>
+<h3>Response parameters</h3>
+<p><code>data</code> is an array of products. Each product contains:</p>
+<table>
+  <tr><th>Parameter</th><th>Description</th></tr>
+  <tr><td>_id</td><td>Product id</td></tr>
+  <tr><td>name</td><td>Product name</td></tr>
+  <tr><td>mainImage</td><td>Main image path</td></tr>
+  <tr><td>stock</td><td>Units left. Always less than 5.</td></tr>
+  <tr><td>sellingPrice</td><td>Selling price</td></tr>
+  <tr><td>currency</td><td>Currency</td></tr>
+  <tr><td>stockStatus</td><td>In stock or Out of stock</td></tr>
+</table>
+<p><code>pagination</code> contains <code>total</code>, <code>page</code>, <code>limit</code>, <code>totalPages</code>, <code>hasNextPage</code>, <code>hasPrevPage</code>.</p>
+<p><b>Message:</b> Low stock products fetched successfully</p>
+
+<h2>19. Top selling products</h2>
+<p><b>Method:</b> GET</p>
+<p><b>URL:</b> <code>/api/pos/product/top-selling</code></p>
+<p><b>Auth:</b> Bearer token. Role must be Vendor. The store must belong to that vendor.</p>
+<p>Products are ordered by quantity sold. <code>payment_pending</code> and <code>cancelled</code> orders are excluded. <code>rank</code> 1 is the highest seller.</p>
+<h3>Sending parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Where</th><th>Required</th><th>Description</th></tr>
+  <tr><td>store_id</td><td>query</td><td>Yes</td><td>Store owned by the logged-in vendor</td></tr>
+  <tr><td>page</td><td>query</td><td>No</td><td>Page number. Default 1.</td></tr>
+  <tr><td>limit</td><td>query</td><td>No</td><td>Page size. Default 10, maximum 100.</td></tr>
+</table>
+<h3>Response parameters</h3>
+<p><code>data</code> is an array of products. Each product contains:</p>
+<table>
+  <tr><th>Parameter</th><th>Description</th></tr>
+  <tr><td>_id</td><td>Product id</td></tr>
+  <tr><td>name</td><td>Product name</td></tr>
+  <tr><td>mainImage</td><td>Main image path</td></tr>
+  <tr><td>sellingPrice</td><td>Current selling price</td></tr>
+  <tr><td>currency</td><td>Currency</td></tr>
+  <tr><td>sold_quantity</td><td>Total units sold</td></tr>
+  <tr><td>rank</td><td>Position in the top-selling list</td></tr>
+</table>
+<p><code>pagination</code> contains <code>total</code>, <code>page</code>, <code>limit</code>, <code>totalPages</code>, <code>hasNextPage</code>, <code>hasPrevPage</code>.</p>
+<p><b>Message:</b> Top selling products fetched successfully</p>
+
+</body>
+</html>

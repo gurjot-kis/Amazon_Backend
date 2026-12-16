@@ -5,7 +5,8 @@ import { AppError } from "../../utils/AppError.js";
 export const PosOrderController = {
   listOrders: async (req, res) => {
     try {
-      const { store_id, status, search, page, limit } = req.query || {};
+      const { store_id, status, search, page, limit, filter, start_date, end_date } =
+        req.query || {};
       const { orders, pagination } = await PosOrderService.listOrders({
         vendor_id: req.user._id,
         store_id,
@@ -13,6 +14,9 @@ export const PosOrderController = {
         search,
         page,
         limit,
+        filter,
+        start_date,
+        end_date,
       });
 
       return sendSuccess(res, {
