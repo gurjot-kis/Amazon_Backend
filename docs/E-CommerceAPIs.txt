@@ -1,0 +1,2359 @@
+---------------------------- CATEGORY ------------------------------
+* Bearer Token required
+
+1. Category Lists
+   Endpoints: http://103.164.67.226:9001/api/mobile/category/list
+   Method: GET
+   Resposne:
+    {
+        "success": true,
+        "code": 200,
+        "message": "Categories fetched successfully",
+        "data": [
+            {
+                "_id": "6aaa817d1291c934e8396bf2",
+                "name": "Grocery & Kitchen",
+                "parent_id": null,
+                "category_image": "/uploads/categories/9456ce7f-673c-4bae-9fef-b35d73f1e0f7.jpeg",
+                "description": "Everyday essentials, groceries, kitchen appliances, cookware, and useful products for your home and kitchen.",
+                "children": [
+                    {
+                        "_id": "6aaa82551291c934e8396bfe",
+                        "name": "Kitchenware & Appliances",
+                        "parent_id": "6aaa817d1291c934e8396bf2",
+                        "category_image": "/uploads/categories/80633eff-a415-40d6-ab7a-cdfcbdd3d7ed.jpg",
+                        "description": "Essential cookware, utensils, kitchen tools, and appliances for convenient everyday cooking.",
+                        "children": []
+                    },
+                    {
+                        "_id": "6aaa82721291c934e8396c04",
+                        "name": "Chicken, Meat & Fish",
+                        "parent_id": "6aaa817d1291c934e8396bf2",
+                        "category_image": "/uploads/categories/032377b4-52f9-44ec-8d92-b3f488034e3f.jpg",
+                        "description": "Fresh chicken, meat, and seafood products for delicious everyday meals and cooking.",
+                        "children": []
+                    },
+                    {
+                        "_id": "6aaa82c71291c934e8396c09",
+                        "name": "Dry Fruits & Cereals",
+                        "parent_id": "6aaa817d1291c934e8396bf2",
+                        "category_image": "/uploads/categories/6d4ae3d0-3bf6-46dc-aa14-b00dc5e2900a.jpeg",
+                        "description": "Nutritious dry fruits, nuts, seeds, cereals, and healthy breakfast essentials for everyday wellness.",
+                        "children": []
+                    }
+                ]
+            },
+            {
+                "_id": "6aaa81a31291c934e8396bf6",
+                "name": "Snacks & Drinks",
+                "parent_id": null,
+                "category_image": "/uploads/categories/4e524179-6d6b-4b1d-bb71-8a6cfcc3fc23.png",
+                "description": "A variety of tasty snacks, beverages, juices, soft drinks, and everyday refreshments for every occasion.",
+                "children": [
+                    {
+                        "_id": "6aaa83471291c934e8396c11",
+                        "name": "Chips & Namkeen",
+                        "parent_id": "6aaa81a31291c934e8396bf6",
+                        "category_image": "/uploads/categories/a5fbae29-ecbb-45e3-939c-4d578d750c6c.png",
+                        "description": "A delicious range of crispy chips, namkeen, savory snacks, and tasty treats for every craving.",
+                        "children": []
+                    },
+                    {
+                        "_id": "6aaa83721291c934e8396c17",
+                        "name": "Sweets & Chocolates",
+                        "parent_id": "6aaa81a31291c934e8396bf6",
+                        "category_image": "/uploads/categories/e946833f-4eb1-43fb-ab77-7602b7ace77f.jpg",
+                        "description": "Delicious sweets, chocolates, candies, and indulgent treats perfect for celebrations or everyday cravings.",
+                        "children": []
+                    },
+                    {
+                        "_id": "6aaa83951291c934e8396c1c",
+                        "name": "Drinks & Juices",
+                        "parent_id": "6aaa81a31291c934e8396bf6",
+                        "category_image": "/uploads/categories/6c2c999f-e9d7-48ac-9763-670818158818.jpeg",
+                        "description": "Refreshing juices, soft drinks, energy drinks, and beverages to keep you refreshed throughout the day.",
+                        "children": []
+                    }
+                ]
+            },
+            {
+                "_id": "6aaa89d7a137ee4d7775d6b4",
+                "name": "Vegetables & Fruits",
+                "parent_id": null,
+                "category_image": "/uploads/categories/912ea263-6cee-49ce-b420-993ed9337c47.png",
+                "description": "Fresh vegetables and fruits, offering nutritious and wholesome choices for everyday meals and healthy snacking.",
+                "children": [
+                    {
+                        "_id": "6aaa8b14a137ee4d7775d6bc",
+                        "name": "Fresh Vegetables",
+                        "parent_id": "6aaa89d7a137ee4d7775d6b4",
+                        "category_image": "/uploads/categories/878891e3-ea85-497f-b8d6-3ed50bfe2a49.png",
+                        "description": "Fresh and nutritious vegetables, carefully selected for healthy everyday cooking and meals.",
+                        "children": []
+                    },
+                    {
+                        "_id": "6ab21a4d781cb12141cfa1e1",
+                        "name": "Fresh Fruits",
+                        "parent_id": "6aaa89d7a137ee4d7775d6b4",
+                        "category_image": "/uploads/categories/c91bd04a-8457-4569-a038-f0c3445ab953.png",
+                        "description": "A delicious selection of fresh, juicy, and naturally nutritious fruits, carefully chosen for quality and freshness.",
+                        "children": []
+                    },
+                    {
+                        "_id": "6ab21bad781cb12141cfa219",
+                        "name": "Seasonal",
+                        "parent_id": "6aaa89d7a137ee4d7775d6b4",
+                        "category_image": "/uploads/categories/4ab94dd9-8b74-458d-a6dd-c946bdbebcb8.png",
+                        "description": "Fresh and delicious fruits available according to the season, carefully selected for natural taste, quality, and freshness.",
+                        "children": []
+                    },
+                    {
+                        "_id": "6ab21c20781cb12141cfa224",
+                        "name": "Mangoes & Melons",
+                        "parent_id": "6aaa89d7a137ee4d7775d6b4",
+                        "category_image": "/uploads/categories/089286b9-4ef0-4535-aeea-d2b76d3bb6c1.png",
+                        "description": "A refreshing selection of juicy, sweet, and delicious mangoes and melons, perfect for a fresh and healthy treat.",
+                        "children": []
+                    }
+                ]
+            },
+            {
+                "_id": "6abb9497538cc7254a32a3cf",
+                "name": "Fashion",
+                "parent_id": null,
+                "category_image": "/uploads/categories/64040883-0a59-4cc4-a143-2ab8701ec309.png",
+                "description": "Explore trendy and stylish fashion products designed for comfort, quality, and everyday wear.",
+                "children": [
+                    {
+                        "_id": "6abb99c5538cc7254a32a41a",
+                        "name": "Men",
+                        "parent_id": "6abb9497538cc7254a32a3cf",
+                        "category_image": "/uploads/categories/b888b0b8-e4c1-4780-af5b-7899fc16e2d8.png",
+                        "description": "Discover stylish men’s fashion designed for modern looks, everyday comfort, and effortless style.",
+                        "children": [
+                            {
+                                "_id": "6abb9ece538cc7254a32a44a",
+                                "name": "Shoes",
+                                "parent_id": "6abb99c5538cc7254a32a41a",
+                                "category_image": "/uploads/categories/92a94a8f-c637-44d0-b8d2-43f05f94f4ed.png",
+                                "description": "Discover comfortable and stylish shoes, perfect for everyday wear, outings, and effortless fashion.",
+                                "children": [
+                                    {
+                                        "_id": "6abb9f18538cc7254a32a454",
+                                        "name": "Sneakers",
+                                        "parent_id": "6abb9ece538cc7254a32a44a",
+                                        "category_image": "/uploads/categories/3ca23da2-3e0b-4be9-8854-854d0880f1f9.avif",
+                                        "description": "Stylish and comfortable men's sneakers, perfect for everyday wear, casual outings, and sporty looks.",
+                                        "children": []
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            }
+        ],
+        "pagination": {
+            "total": 4,
+            "page": 1,
+            "limit": 10,
+            "totalPages": 1,
+            "hasNextPage": false,
+            "hasPrevPage": false
+        }
+    }
+
+
+---------------------------- PRODUCT ------------------------------
+* Bearer Token required
+
+1. Get Products by Category Id
+   Endpoints: http://103.164.67.226:9001/api/mobile/product/category/6ab21a4d781cb12141cfa1e1
+   Method: GET
+   Resposne:
+    {
+        "success": true,
+        "code": 200,
+        "message": "Products fetched successfully for the category",
+        "data": [
+            {
+                "_id": "6aec17b906542dd9f1e41bf8",
+                "name": "Dragon Fruit",
+                "mainImage": "/uploads/products/8264b4aa-ae61-47a7-b148-66f3b6f9fb25.avif",
+                "sku": "DRAGON-FRUIT-001",
+                "currency": "INR",
+                "costPrice": 64,
+                "sellingPrice": 102,
+                "price": 119,
+                "stock": 55,
+                "stockStatus": "in_stock",
+                "status": "active",
+                "hasVariants": false,
+                "createdAt": "2026-11-05T05:44:25.414Z",
+                "unit": "300 g",
+                "category": {
+                    "_id": "6ab21a4d781cb12141cfa1e1",
+                    "name": "Fresh Fruits",
+                    "category_image": "/uploads/categories/c91bd04a-8457-4569-a038-f0c3445ab953.png"
+                },
+                "store": {
+                    "_id": "6ad082b53e15bcbd5573b6d3",
+                    "store_name": "Fresh Mart",
+                    "store_logo": "/uploads/stores/9d94fc67-e326-4160-9250-8375280e6e7e.png"
+                },
+                "isNotifyEnabled": false
+            },
+            {
+                "_id": "6aec15b306542dd9f1e41b97",
+                "name": "Indian Guava (Amrud)",
+                "mainImage": "/uploads/products/575c3eb9-29b7-4c7d-b919-a64058fae731.avif",
+                "sku": "GUAVA-IND-001",
+                "currency": "INR",
+                "costPrice": 33,
+                "sellingPrice": 55,
+                "price": 64,
+                "stock": 0,
+                "stockStatus": "out_of_stock",
+                "status": "active",
+                "hasVariants": false,
+                "createdAt": "2026-11-05T05:35:47.264Z",
+                "unit": "350 g",
+                "category": {
+                    "_id": "6ab21a4d781cb12141cfa1e1",
+                    "name": "Fresh Fruits",
+                    "category_image": "/uploads/categories/c91bd04a-8457-4569-a038-f0c3445ab953.png"
+                },
+                "store": {
+                    "_id": "6ad082b53e15bcbd5573b6d3",
+                    "store_name": "Fresh Mart",
+                    "store_logo": "/uploads/stores/9d94fc67-e326-4160-9250-8375280e6e7e.png"
+                },
+                "isNotifyEnabled": false
+            },
+            {
+                "_id": "6aec10c806542dd9f1e41aab",
+                "name": "Avocado Hass - Tanzania",
+                "mainImage": "/uploads/products/a340edc5-e2f4-4278-b5aa-f601d756710e.webp",
+                "sku": "AVOCADO-HASS-TZ-002",
+                "currency": "INR",
+                "costPrice": 50,
+                "sellingPrice": 95,
+                "price": 112,
+                "stock": 0,
+                "stockStatus": "in_stock",
+                "status": "active",
+                "hasVariants": false,
+                "createdAt": "2026-11-05T05:14:48.174Z",
+                "unit": "150 g (1 pc)",
+                "category": {
+                    "_id": "6ab21a4d781cb12141cfa1e1",
+                    "name": "Fresh Fruits",
+                    "category_image": "/uploads/categories/c91bd04a-8457-4569-a038-f0c3445ab953.png"
+                },
+                "store": {
+                    "_id": "6ad082b53e15bcbd5573b6d3",
+                    "store_name": "Fresh Mart",
+                    "store_logo": "/uploads/stores/9d94fc67-e326-4160-9250-8375280e6e7e.png"
+                },
+                "isNotifyEnabled": true
+            }
+        ],
+        "pagination": {
+            "total": 3,
+            "page": 1,
+            "limit": 10,
+            "totalPages": 1,
+            "hasNextPage": false,
+            "hasPrevPage": false
+        }
+    }
+
+2. Product details
+   Endpoints: http://103.164.67.226:9001/api/mobile/product/6aec10c806542dd9f1e41aab/details
+   Method: GET
+   Resposne:
+    {
+        "success": true,
+        "code": 200,
+        "message": "Product fetched successfully",
+        "data": {
+            "_id": "6aec10c806542dd9f1e41aab",
+            "name": "Avocado Hass - Tanzania",
+            "store": {
+                "_id": "6ad082b53e15bcbd5573b6d3",
+                "store_name": "Fresh Mart",
+                "store_logo": "/uploads/stores/9d94fc67-e326-4160-9250-8375280e6e7e.png"
+            },
+            "slug": "avocado-hass-tanzania-2",
+            "description": "Avocados are creamy, nutrient-rich fruits packed with healthy fats. Enjoy them sliced on toast, in salads, or blended into delicious guacamole for a nutritious and satisfying treat. Heart-Healthy Fats",
+            "short_description": "Fresh Hass avocado from Tanzania, known for its creamy texture, rich buttery flavour, and smooth taste. Perfect for salads, smoothies, and healthy meals.",
+            "mainImage": "/uploads/products/a340edc5-e2f4-4278-b5aa-f601d756710e.webp",
+            "featuredImages": [
+                "/uploads/products/615bdf0d-b5f8-4dc0-aff6-4bae19925ff3.webp",
+                "/uploads/products/528d3b9b-87ee-48ff-ad4a-c008a00e2c27.avif"
+            ],
+            "sku": "AVOCADO-HASS-TZ-002",
+            "currency": "INR",
+            "costPrice": 50,
+            "sellingPrice": 95,
+            "price": 112,
+            "stock": 0,
+            "stockStatus": "in_stock",
+            "status": "active",
+            "category": {
+                "_id": "6ab21a4d781cb12141cfa1e1",
+                "name": "Fresh Fruits",
+                "category_image": "/uploads/categories/c91bd04a-8457-4569-a038-f0c3445ab953.png"
+            },
+            "unit": "150 g (1 pc)",
+            "hasVariants": false,
+            "isNotifyEnabled": true,
+            "notifyMeId": "6af6e10fd9b9389af98d1307",
+            "variantTypes": [],
+            "swatches": []
+        }
+    }
+
+3. Search Product by name 
+   Endpoints: http://103.164.67.226:9001/api/mobile/product/search?name=avo
+   Method: GET
+   Resposne:
+    {
+        "success": true,
+        "code": 200,
+        "message": "Products fetched successfully",
+        "data": [
+            {
+                "_id": "6aec10c806542dd9f1e41aab",
+                "name": "Avocado Hass - Tanzania",
+                "mainImage": "/uploads/products/a340edc5-e2f4-4278-b5aa-f601d756710e.webp",
+                "sku": "AVOCADO-HASS-TZ-002",
+                "currency": "INR",
+                "sellingPrice": 95,
+                "price": 112,
+                "stock": 4,
+                "stockStatus": "in_stock",
+                "status": "active",
+                "hasVariants": false,
+                "createdAt": "2026-11-05T05:14:48.174Z",
+                "unit": "150 g (1 pc)",
+                "category": {
+                    "_id": "6ab21a4d781cb12141cfa1e1",
+                    "name": "Fresh Fruits",
+                    "category_image": "/uploads/categories/c91bd04a-8457-4569-a038-f0c3445ab953.png"
+                },
+                "store": {
+                    "_id": "6ad082b53e15bcbd5573b6d3",
+                    "store_name": "Fresh Mart",
+                    "store_logo": "/uploads/stores/9d94fc67-e326-4160-9250-8375280e6e7e.png"
+                },
+                "priceRange": null,
+                "variants": []
+            }
+        ],
+        "pagination": {
+            "total": 1,
+            "page": 1,
+            "limit": 10,
+            "totalPages": 1,
+            "hasNextPage": false,
+            "hasPrevPage": false
+        }
+    }
+
+
+---------------------------- CART ----------------------------------
+* Bearer Token required for all cart apis
+
+1. Add to cart
+   Endpoints: http://103.164.67.226:9001/api/mobile/cart/items
+   Method: POST
+   Payload-1: 
+    {
+        "productId":"6aba55a698986f646748a699",
+        "variantId":"6aba55a698986f646748a69b", 
+        "quantity": 2
+    }
+
+   Payload-2: 
+    {
+        "productId":"6abb8f74538cc7254a32a3ae",
+        "quantity": 1
+    }
+
+   Resposne-1: 
+        {
+                "success": true,
+                "code": 200,
+                "message": "Item added to cart",
+                "data": {
+                    "storeId": "6ad082b53e15bcbd5573b6d3",
+                    "productId": "6aba55a698986f646748a699",
+                    "variantId": "6aba55a698986f646748a69b",
+                    "quantity": 2,
+                    "totalItems": 2
+                }
+        }
+    
+   Resposne-2: 
+        {
+            "success": true,
+            "code": 200,
+            "message": "Item added to cart",
+            "data": {
+                "storeId": "6ad082b53e15bcbd5573b6d3",
+                "productId": "6abb8f74538cc7254a32a3ae",
+                "variantId": null,
+                "quantity": 1,
+                "totalItems": 3
+            }
+        } 
+
+2. My carts 
+   Endpoints: http://103.164.67.226:9001/api/mobile/cart
+   Method: GET
+   Resposne: 
+    {
+        "success": true,
+        "code": 200,
+        "message": "Cart fetched successfully",
+        "data": {
+            "storeId": "6ad082b53e15bcbd5573b6d3",
+            "items": [
+                {
+                    "productId": "6abb8f74538cc7254a32a3ae",
+                    "variantId": null,
+                    "name": "Ginger (Adrak)",
+                    "slug": "ginger-adrak",
+                    "image": "/uploads/products/966246aa-8a6c-4363-8411-580f48c6283c.avif",
+                    "currency": "INR",
+                    "unitPrice": 39,
+                    "quantity": 1,
+                    "lineTotal": 39,
+                    "variant": null
+                },
+                {
+                    "productId": "6aba55a698986f646748a699",
+                    "variantId": "6aba55a698986f646748a69b",
+                    "name": "Onion (Pyaz)",
+                    "slug": "onion-pyaz",
+                    "image": "/uploads/products/98a0476a-ba83-4e5a-ba11-b6c334069e26.avif",
+                    "currency": "INR",
+                    "unitPrice": 75,
+                    "quantity": 2,
+                    "lineTotal": 150,
+                    "variant": {
+                        "sku": "ONION-1KG",
+                        "options": [
+                            {
+                                "type": "Weight",
+                                "value": "1 kg"
+                            },
+                            {
+                                "type": "Pack",
+                                "value": "1 ×"
+                            }
+                        ]
+                    }
+                }
+            ],
+            "totalItems": 3,
+            "subtotal": 189,
+            "deliveryFee": 0,
+            "handlingFee": 10,
+            "grandTotal": 199
+        }
+    }
+
+3. Decrement cart item
+   Endpoints: http://103.164.67.226:9001/api/mobile/cart/items/decrement
+   Method: PATCH
+
+   Payload: 
+    {
+        "productId":"6aba55a698986f646748a699",
+        "variantId":"6aba55a698986f646748a69b",
+        "quantity": 1
+    }
+    * variantId is optional. Send it only when the product has a variant; otherwise, omit it.
+
+   Resposne: 
+    {
+        "success": true,
+        "code": 200,
+        "message": "Cart updated successfully",
+        "data": {
+            "storeId": "6ad082b53e15bcbd5573b6d3",
+            "productId": "6aba55a698986f646748a699",
+            "variantId": "6aba55a698986f646748a69b",
+            "quantity": 1,
+            "totalItems": 2
+        }
+    }
+
+4. Remove cart item
+   Endpoints: http://103.164.67.226:9001/api/mobile/cart/items
+   Method: DELETE
+   Payload: 
+    {
+        "productId":"6aba55a698986f646748a699"
+        "variantId":"6aba55a698986f646748a69b" 
+    }
+    * variantId is optional. Send it only when the product has a variant; otherwise, omit it.
+
+   Resposne: 
+    {
+        "success": true,
+        "code": 200,
+        "message": "Item removed from cart",
+        "data": {
+            "storeId": "6ad082b53e15bcbd5573b6d3",
+            "productId": "6aba55a698986f646748a699",
+            "variantId": null,
+            "quantity": 0,
+            "totalItems": 1
+        }
+    }
+
+5. Clear Cart
+   Endpoints: http://103.164.67.226:9001/api/mobile/cart
+   Method: DELETE
+   Resposne: 
+    {
+        "success": true,
+        "code": 200,
+        "message": "Cart cleared successfully",
+        "data": {
+            "totalItems": 0
+        }
+    }
+
+
+---------------------------- BANNER ----------------------------------
+1. Home Banner list
+
+   Endpoints: http://103.164.67.226:9001/api/mobile/banner/home-banner
+   Method: GET
+   Resposne: 
+    {
+        "success": true,
+        "code": 200,
+        "message": "Active banners fetched successfully",
+        "data": [
+            {
+                "title": "Baby Diapers",
+                "description": "Diaper",
+                "banner_image": "/uploads/banners/d0a57005-e066-4431-adb1-2795a7e393e9.jpeg",
+                "order_url": "https://www.google.com",
+                "status": 1,
+                "banner_id": "d5df83e5-d684-4e18-a1a9-a535e2d1f222",
+                "upload_area": "app"
+            },
+            {
+                "title": "Pet care",
+                "description": "Food",
+                "banner_image": "/uploads/banners/1a15fc37-3418-4500-9812-f104decab34d.jpeg",
+                "order_url": "https://www.google.com",
+                "status": 1,
+                "banner_id": "c1eec091-349c-421e-b880-59810b97d7ce",
+                "upload_area": "app"
+            },
+            {
+                "title": "Pharmacy",
+                "description": "Cough",
+                "banner_image": "/uploads/banners/2016e490-9e91-49ba-afe6-1030cf9e3357.jpeg",
+                "order_url": "https://www.google.com",
+                "banner_id": "cef80057-8a5b-435b-a0bc-5275a3da4900",
+                "status": 1,
+                "upload_area": "app"
+            }
+        ],
+        "pagination": {
+            "total": 3,
+            "page": 1,
+            "limit": 10,
+            "totalPages": 1,
+            "hasNextPage": false,
+            "hasPrevPage": false
+        }
+    }
+
+
+---------------------------- AUTH API's ----------------------------------
+1. Twilio send OTP
+   Endpoints: http://103.164.67.226:9001/api/login_twilio_otp
+   Method: POST
+   Payload:- 
+    {
+        "phone": "9780007922",
+        "countryCode": "+91"
+    }
+
+2. Twilio Verify OTP
+   Endpoints: http://103.164.67.226:9001/api/login_twilio_otp_verify
+   Method: POST
+   Payload:- 
+    {
+        "phone": "+919780007922",
+        "otp": "806429",
+        "countryCode": "+91"
+    }
+
+3. Signup
+   Endpoints: http://103.164.67.226:9001/api/signup
+   Method: POST
+   Payload: 	
+    {
+        "fullName": "john doe",
+        "email": "johndoe@yopmail.com",
+        "phone": "9178524102",
+        "password": "John@123",
+        "address": "595 Market St, San Francisco, CA 94105",
+        "countryCode": "+91"
+    }
+
+   Resposne: 
+    {
+        "success": true,
+        "code": 200,
+        "message": "Login successful",
+        "data": {
+            "_id": "6ae084b25238e3e347a2fe5c",
+            "user_id": "06000eff-603d-4342-a863-0266a2f6edbe",
+            "name": "john doe",
+            "email": "johndoe@yopmail.com",
+            "phone": "9178524102",
+            "countryCode": "+91",
+            "role": "User",
+            "status": 1,
+            "profilePicture": "",
+            "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJfaWQiOiI2YWUwODRiMjUyMzhlM2UzNDdhMmZlNWMiLCJ1c2VyX2lkIjoiMDYwMDBlZmYtNjAzZC00MzQyLWE4NjMtMDI2NmEyZjZlZGJlIiwiZW1haWwiOiJqb2huZG9lQHlvcG1haWwuY29tIiwicm9sZSI6IlVzZXIiLCJpYXQiOjE3OTMwOTg5MzAsImV4cCI6MTc5MzcwMzczMH0.-UM5X52xUQdbFsccvCHgCo1IEE3GJ7ugfp3R_x7qGxE",
+            "store_id": ""
+        }
+    }
+
+4. Login
+   Endpoints: http://103.164.67.226:9001/api/login
+   Method: POST
+   Payload: 
+    {
+        "email":"johndoe@yopmail.com",
+        "password": "John@123"
+    }
+
+   Resposne: 
+    {
+        "success": true,
+        "code": 200,
+        "message": "Login successful",
+        "data": {
+            "_id": "6ae084b25238e3e347a2fe5c",
+            "user_id": "06000eff-603d-4342-a863-0266a2f6edbe",
+            "name": "john doe",
+            "phone": "8456820156",
+            "countryCode": "+91",
+            "email": "johndoe@yopmail.com",
+            "role": "User",
+            "status": 1,
+            "profilePicture": "",
+            "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJfaWQiOiI2YWUwODRiMjUyMzhlM2UzNDdhMmZlNWMiLCJ1c2VyX2lkIjoiMDYwMDBlZmYtNjAzZC00MzQyLWE4NjMtMDI2NmEyZjZlZGJlIiwiZW1haWwiOiJqb2huZG9lQHlvcG1haWwuY29tIiwicm9sZSI6IlVzZXIiLCJpYXQiOjE3OTMwOTg5ODQsImV4cCI6MTc5MzcwMzc4NH0._1UrCuqAcowntu5YzvU9xHIH7pA_Nzi5CZm2t546YH4",
+            "store_id": ""
+        }
+    }
+
+5. Logout 
+   * Bearer Token required
+   Endpoints: http://103.164.67.226:9001/api/logout
+   Method: POST
+    {
+        "success": true,
+        "code": 200,
+        "message": "Logged out successfully",
+        "data": null
+    }
+
+6. Change Password
+   * Bearer Token required
+   Endpoints: http://103.164.67.226:9001/api/change-password
+   Method: POST
+   Payload: 
+    {
+    "newPassword": "John@1234",
+    "confirmnewPassword": "John@1234"
+    }
+
+   Resposne: 
+    {
+        "success": true,
+        "code": 200,
+        "message": "Password changed successfully",
+        "data": {
+            "user_id": "06000eff-603d-4342-a863-0266a2f6edbe",
+            "email": "johndoe@yopmail.com"
+        }
+    }
+
+7. Social Auth
+   Endpoints: http://103.164.67.226:9001/api/auth/social
+   Method: POST
+   Payload: 
+    {
+    "email": "krishna@gmail.com",
+    "name": "Krishna",
+    "socialId": "1234567890",
+    "provider": "google" //google, facebook, apple
+    }
+
+
+8. Forget Password Flow
+
+Step-1:
+    Endpoints: http://103.164.67.226:9001/api/forgot-password
+    Method: POST
+    Payload: 
+        {
+            "email":"johndoe@yopmail.com"
+        }
+    Resposne: 
+        {
+            "success": true,
+            "code": 200,
+            "message": "OTP sent to your email address",
+            "data": {
+                "email": "johndoe@yopmail.com"
+            }
+        }
+
+Step-2:
+    Endpoints: http://103.164.67.226:9001/api/verify-otp
+    Method: POST
+    Payload: 
+        {
+            "email":"johndoe@yopmail.com",
+            "otp":"797506"
+        }
+    Resposne: 
+        {
+            "success": true,
+            "code": 200,
+            "message": "OTP verified successfully",
+            "data": {
+                "resetToken": "819a1924e32b9c72b29c94308d194174e67a43245c39aa5aa310f0eb776297d1"
+            }
+        }
+
+Step-3:
+    Endpoints: http://103.164.67.226:9001/api/reset-password
+    Method: POST
+    Payload: 
+        {
+            "resetToken":"819a1924e32b9c72b29c94308d194174e67a43245c39aa5aa310f0eb776297d1",
+            "newPassword":"John@123",
+            "confirmPassword":"John@123"
+        }
+    Resposne: 
+        {
+            "success": true,
+            "code": 200,
+            "message": "Password reset successfully",
+            "data": {
+                "email": "johndoe@yopmail.com"
+            }
+        }
+
+9. Send Signup otp 
+    Endpoints: http://103.164.67.226:9001/api/verification/send-otp
+    Method: POST
+    Payload: 
+        {
+            "email": "johnsnow@yopmail.com"
+        }
+    Resposne: 
+        {
+            "success": true,
+            "code": 200,
+            "message": "OTP sent to your email address",
+            "data": {
+                "email": "johnsnow@yopmail.com"
+            }
+        }
+
+10. Verify signup otp
+    Endpoints: http://103.164.67.226:9001/api/verification/verify-otp
+    Method: POST
+    Payload: 
+        {
+            "email": "johnsnow@yopmail.com",
+            "otp": "871561"
+        }
+    Resposne: 
+        {
+            "success": true,
+            "code": 200,
+            "message": "Email verified successfully",
+            "data": {
+                "email": "johnsnow@yopmail.com",
+                "verified": true
+            }
+        }
+
+
+---------------------------- ADDRESS ----------------------------------
+* Bearer Token required for all address apis
+
+1. Add address
+   Endpoints: http://103.164.67.226:9001/api/mobile/address
+   Method: POST
+   Payload:- 
+    {
+    "fullName": "Kshitish Kumar",
+    "countryCode": "+91",
+    "phone": "8456826281",
+    "addressLine1": "123 MG Road",
+    "addressLine2": "Apartment 402",
+    "label": "home", // home, work, others
+    "landmark": "near abc tower",
+    "city": "Gurugram",
+    "state": "Haryana",
+    "country": "India",
+    "pincode": "122001",
+    "isDefault": true, //optional
+    "latitude": 28.4595,
+    "longitude": 77.0266
+    }
+
+   Resposne:- 
+    {
+        "success": true,
+        "code": 201,
+        "message": "Address added successfully",
+        "data": {
+            "_id": "6ac768fef058fc0d56f0e2f8",
+            "user_id": "6abe3c9c6f7301f191416182",
+            "fullName": "Kshitish Kumar",
+            "countryCode": "+91",
+            "phone": "8456826281",
+            "addressLine1": "123 MG Roadaaa",
+            "addressLine2": "Apartment 402",
+            "label": "home", 
+            "landmark": "near abc tower",
+            "city": "Gurugram",
+            "state": "Haryana",
+            "country": "India",
+            "pincode": "122001",
+            "isDefault": true,
+            "latitude": 28.4595,
+            "longitude": 77.0266,
+            "createdAt": "2026-10-08T09:57:18.146Z",
+            "updatedAt": "2026-10-08T09:57:18.146Z"
+        }
+    }
+
+2. Address list
+   Endpoints: http://103.164.67.226:9001/api/mobile/address
+   Method: GET
+   Resposne: 
+    {
+        "success": true,
+        "code": 200,
+        "message": "Address list fetched successfully",
+        "data": [
+            {
+                "_id": "6ac766fc5927fa5267f79084",
+                "user_id": "6abe3c9c6f7301f191416182",
+                "fullName": "Kshitish Kumar",
+                "countryCode": "+91",
+                "phone": "8456826281",
+                "addressLine1": "123 MG Road",
+                "addressLine2": "Apartment 402",
+                "landmark": "Home",
+                "city": "Gurugram",
+                "state": "Haryana",
+                "country": "India",
+                "pincode": "122001",
+                "isDefault": true,
+                "latitude": 28.4595,
+                "longitude": 77.0266,
+                "createdAt": "2026-10-08T09:48:44.081Z",
+                "updatedAt": "2026-10-08T10:00:29.967Z"
+            },
+            {
+                "_id": "6ac768fef058fc0d56f0e2f8",
+                "user_id": "6abe3c9c6f7301f191416182",
+                "fullName": "Kshitish Kumar",
+                "countryCode": "+91",
+                "phone": "8456826281",
+                "addressLine1": "456 MG Road",
+                "addressLine2": "Apartment 402",
+                "landmark": "Office",
+                "city": "Gurugram",
+                "state": "Haryana",
+                "country": "India",
+                "pincode": "122001",
+                "isDefault": false,
+                "latitude": 28.4595,
+                "longitude": 77.0266,
+                "createdAt": "2026-10-08T09:57:18.146Z",
+                "updatedAt": "2026-10-08T10:00:29.908Z"
+            }
+        ]
+    }
+
+3. Get address by Id
+   Endpoints: http://103.164.67.226:9001/api/mobile/address/6ac768fef058fc0d56f0e2f8
+   Method: GET
+   Resposne: 
+    {
+        "success": true,
+        "code": 200,
+        "message": "Address fetched successfully",
+        "data": {
+            "_id": "6ac768fef058fc0d56f0e2f8",
+            "user_id": "6abe3c9c6f7301f191416182",
+            "fullName": "Kshitish Kumar",
+            "countryCode": "+91",
+            "phone": "8456826281",
+            "addressLine1": "456 MG Road",
+            "addressLine2": "Apartment 402",
+            "landmark": "Office",
+            "city": "Gurugram",
+            "state": "Haryana",
+            "country": "India",
+            "pincode": "122001",
+            "isDefault": false,
+            "latitude": 28.4595,
+            "longitude": 77.0266,
+            "createdAt": "2026-10-08T09:57:18.146Z",
+            "updatedAt": "2026-10-08T10:00:29.908Z"
+        }
+    }
+
+4. Update Address
+   Endpoints: http://103.164.67.226:9001/api/mobile/address/6ac768fef058fc0d56f0e2f8
+   Method: PUT
+   Payload: 
+    {
+        "fullName": "Kshitish Kumar",
+        "countryCode": "+91",
+        "phone": "8456826281",
+        "addressLine1": "456 MG Road",
+        "addressLine2": "Apartment 402",
+        "label": "office", // home, work, others
+        "landmark": "near abc tower",
+        "city": "Gurugram",
+        "state": "Haryana",
+        "country": "India",
+        "pincode": "122001",
+        "isDefault": true,
+        "latitude": 28.4595,
+        "longitude": 77.0266
+    }
+
+   Resposne: 
+    {
+        "success": true,
+        "code": 200,
+        "message": "Address updated successfully",
+        "data": {
+            "_id": "6ac768fef058fc0d56f0e2f8",
+            "user_id": "6abe3c9c6f7301f191416182",
+            "fullName": "Kshitish Kumar",
+            "countryCode": "+91",
+            "phone": "8456826281",
+            "addressLine1": "456 MG Road",
+            "addressLine2": "Apartment 402",
+            "label": "office", 
+            "landmark": "near abc tower",
+            "city": "Gurugram",
+            "state": "Haryana",
+            "country": "India",
+            "pincode": "122001",
+            "isDefault": true,
+            "latitude": 28.4595,
+            "longitude": 77.0266,
+            "createdAt": "2026-10-08T09:57:18.146Z",
+            "updatedAt": "2026-10-08T09:57:27.314Z"
+        }
+    }
+
+5. Set Default address
+   Endpoints: http://103.164.67.226:9001/api/mobile/address/6ac766fc5927fa5267f79084/default
+   Method: PATCH
+   Resposne:
+    {
+        "success": true,
+        "code": 200,
+        "message": "Default address updated successfully",
+        "data": {
+            "_id": "6ac766fc5927fa5267f79084",
+            "user_id": "6abe3c9c6f7301f191416182",
+            "fullName": "Kshitish Kumar",
+            "phone": "8456826281",
+            "countryCode": "+91",
+            "addressLine1": "123 MG Road",
+            "addressLine2": "Apartment 402",
+            "landmark": "Home",
+            "city": "Gurugram",
+            "state": "Haryana",
+            "country": "India",
+            "pincode": "122001",
+            "isDefault": true,
+            "latitude": 28.4595,
+            "longitude": 77.0266,
+            "createdAt": "2026-10-08T09:48:44.081Z",
+            "updatedAt": "2026-10-08T10:00:29.967Z"
+        }
+    } 
+
+6. Delete Address
+   Endpoints: http://103.164.67.226:9001/api/mobile/address/6ac768335927fa5267f79094
+   Method: DELETE
+   Resposne:
+    {
+        "success": true,
+        "code": 200,
+        "message": "Address deleted successfully",
+        "data": {
+            "_id": "6ac768335927fa5267f79094"
+        }
+    }
+
+
+---------------------------- ORDER ----------------------------------
+* Bearer Token required for all order apis
+
+1. Place order for COD
+   Endpoints: http://103.164.67.226:9001/api/mobile/order/place
+   Method: POST
+   Payload: 
+    {
+        "address_id":"6ac766fc5927fa5267f79084",
+        "paymentMethod":"COD"
+    }
+
+   Resposne: 
+    {
+        "success": true,
+        "code": 201,
+        "message": "Order placed successfully",
+        "data": {
+            "_id": "6acdc407d762aeb3ef44fd4a",
+            "user_id": "6abe3c9c6f7301f191416182",
+            "store_id": "6ad082b53e15bcbd5573b6d3",
+            "items": [
+                {
+                    "product_id": "6abbab48538cc7254a32a47f",
+                    "variant_id": "6acc6de076e9ee077abd0c56",
+                    "variant": {
+                        "sku": "LOTTO-MAVIN-WHITE-BLUE-6",
+                        "options": [
+                            {
+                                "name": "Color",
+                                "value": "White - Blue"
+                            },
+                            {
+                                "name": "Size",
+                                "value": "6"
+                            }
+                        ]
+                    },
+                    "name": "Lotto Men Mavin Court Sneakers",
+                    "slug": "lotto-men-mavin-court-sneakers",
+                    "mainImage": "/uploads/products/6abbd772-0e87-467f-8914-a7a810f16560.jpg",
+                    "currency": "INR",
+                    "price": 4999,
+                    "sellingPrice": 3649,
+                    "quantity": 3,
+                    "itemTotal": 10947
+                }
+            ],
+            "shippingAddress": {
+                "address_id": "6ac766fc5927fa5267f79084",
+                "fullName": "Kshitish Kumar",
+                "phone": "8456826281",
+                "addressLine1": "123 MG Road",
+                "addressLine2": "Apartment 402",
+                "landmark": "Home",
+                "city": "Gurugram",
+                "state": "Haryana",
+                "country": "India",
+                "pincode": "122001",
+                "latitude": 28.4595,
+                "longitude": 77.0266
+            },
+            "totalItems": 3,
+            "grandTotal": 10952,
+            "summary": {
+                "items_total": 10947,
+                "price_total": 14997,
+                "discount": 4050,
+                "grandTotal": 10952,
+                "handling_charge": 5,
+                "delivery_waived": true
+            },
+            "paymentMethod": "COD",
+            "paymentReceived": 0,
+            "status": "placed",
+            "createdAt": "2026-10-13T05:39:19.344Z",
+            "updatedAt": "2026-10-13T05:39:19.344Z"
+        }
+    }
+
+2. Place order for ONLINE payment option
+   Endpoints: http://103.164.67.226:9001/api/mobile/order/place
+   Method: POST
+   Payload: 
+    {
+        "address_id":"6ac766fc5927fa5267f79084",
+        "paymentMethod":"ONLINE",
+        "coupon_code":"FRESH50" // optional field
+    }
+
+   Resposne-1: 
+    {
+        "success": true,
+        "code": 201,
+        "message": "Order placed successfully",
+        "data": {
+            "_id": "6adaeefca8877ffd38a66aa6",
+            "user_id": "6abe3c9c6f7301f191416182",
+            "store_id": "6ad082b53e15bcbd5573b6d3",
+            "items": [
+                {
+                    "product_id": "6aba55a698986f646748a699",
+                    "variant_id": "6acdcedab3dd1353bdb93617",
+                    "variant": {
+                        "sku": "ONION-2X1KG",
+                        "options": [
+                            {
+                                "name": "Weight",
+                                "value": "1 kg"
+                            },
+                            {
+                                "name": "Pack",
+                                "value": "2 ×"
+                            }
+                        ]
+                    },
+                    "name": "Onion (Pyaz)",
+                    "slug": "onion-pyaz",
+                    "mainImage": "/uploads/products/b121e551-cff9-48a4-bec2-32af8868ca18.avif",
+                    "currency": "INR",
+                    "price": 161,
+                    "sellingPrice": 125,
+                    "quantity": 1,
+                    "itemTotal": 125
+                }
+            ],
+            "shippingAddress": {
+                "address_id": "6ac766fc5927fa5267f79084",
+                "fullName": "Kshitish Kumar",
+                "phone": "8456826281",
+                "addressLine1": "123 MG Road",
+                "addressLine2": "Apartment 402",
+                "landmark": "Home",
+                "city": "Gurugram",
+                "state": "Haryana",
+                "country": "India",
+                "pincode": "122001",
+                "latitude": 28.4595,
+                "longitude": 77.0266
+            },
+            "totalItems": 1,
+            "grandTotal": 190,
+            "summary": {
+                "items_total": 125,
+                "price_total": 161,
+                "discount": 36,
+                "grandTotal": 190,
+                "handling_charge": 5,
+                "delivery_charge": 60
+            },
+            "paymentMethod": "ONLINE",
+            "paymentReceived": 0,
+            "status": "payment_pending",
+            "createdAt": "2026-10-23T05:22:04.053Z",
+            "updatedAt": "2026-10-23T05:22:04.053Z"
+        }
+    }
+
+   Resposne-2: (if coupon applied) 
+    {
+        "success": true,
+        "code": 201,
+        "message": "Order placed successfully",
+        "data": {
+            "_id": "6ae96de395ada60929423620",
+            "user_id": "6abe3c9c6f7301f191416182",
+            "store_id": "6ad082b53e15bcbd5573b6d3",
+            "items": [
+                {
+                    "product_id": "6aba55a698986f646748a699",
+                    "variant_id": "6acdcedab3dd1353bdb93617",
+                    "variant": {
+                        "sku": "ONION-2X1KG",
+                        "options": [
+                            {
+                                "name": "Weight",
+                                "value": "1 kg"
+                            },
+                            {
+                                "name": "Pack",
+                                "value": "2 ×"
+                            }
+                        ]
+                    },
+                    "name": "Onion (Pyaz)",
+                    "slug": "onion-pyaz",
+                    "mainImage": "/uploads/products/b121e551-cff9-48a4-bec2-32af8868ca18.avif",
+                    "currency": "INR",
+                    "price": 161,
+                    "sellingPrice": 125,
+                    "quantity": 4,
+                    "itemTotal": 500
+                }
+            ],
+            "shippingAddress": {
+                "address_id": "6ac766fc5927fa5267f79084",
+                "fullName": "Kshitish Kumar",
+                "phone": "8456826281",
+                "addressLine1": "123 MG Road",
+                "addressLine2": "Apartment 402",
+                "landmark": "Home",
+                "city": "Gurugram",
+                "state": "Haryana",
+                "country": "India",
+                "pincode": "122001",
+                "latitude": 28.4595,
+                "longitude": 77.0266
+            },
+            "totalItems": 4,
+            "grandTotal": 255,
+            "summary": {
+                "items_total": 500,
+                "price_total": 644,
+                "discount": 144,
+                "grandTotal": 255,
+                "handling_charge": 5,
+                "delivery_waived": true,
+                "coupon_discount": 250
+            },
+            "paymentMethod": "ONLINE",
+            "coupon_code": "FRESH50",
+            "paymentReceived": 0,
+            "status": "payment_pending",
+            "createdAt": "2026-11-03T05:15:15.977Z",
+            "updatedAt": "2026-11-03T05:15:15.977Z"
+        }
+    }
+
+3. Place order for WALLET payment option
+   Endpoints: http://103.164.67.226:9001/api/mobile/order/place
+   Method: POST
+   Payload: 
+    {
+        "address_id":"6ac766fc5927fa5267f79084",
+        "paymentMethod":"WALLET"
+    }
+
+   Resposne:
+    {
+        "success": true,
+        "code": 201,
+        "message": "Order placed successfully",
+        "data": {
+            "_id": "6ae032fe40d405c083d27f42",
+            "user_id": "6abe3c9c6f7301f191416182",
+            "store_id": "6ad082b53e15bcbd5573b6d3",
+            "items": [
+                {
+                    "product_id": "6aba55a698986f646748a699",
+                    "variant_id": "6acdcedab3dd1353bdb93617",
+                    "variant": {
+                        "sku": "ONION-2X1KG",
+                        "options": [
+                            {
+                                "name": "Weight",
+                                "value": "1 kg"
+                            },
+                            {
+                                "name": "Pack",
+                                "value": "2 ×"
+                            }
+                        ]
+                    },
+                    "name": "Onion (Pyaz)",
+                    "slug": "onion-pyaz",
+                    "mainImage": "/uploads/products/b121e551-cff9-48a4-bec2-32af8868ca18.avif",
+                    "currency": "INR",
+                    "price": 161,
+                    "sellingPrice": 125,
+                    "quantity": 1,
+                    "itemTotal": 125
+                }
+            ],
+            "shippingAddress": {
+                "address_id": "6ac766fc5927fa5267f79084",
+                "fullName": "Kshitish Kumar",
+                "phone": "8456826281",
+                "addressLine1": "123 MG Road",
+                "addressLine2": "Apartment 402",
+                "landmark": "Home",
+                "city": "Gurugram",
+                "state": "Haryana",
+                "country": "India",
+                "pincode": "122001",
+                "latitude": 28.4595,
+                "longitude": 77.0266
+            },
+            "totalItems": 1,
+            "grandTotal": 190,
+            "summary": {
+                "items_total": 125,
+                "price_total": 161,
+                "discount": 36,
+                "grandTotal": 190,
+                "handling_charge": 5,
+                "delivery_charge": 60
+            },
+            "paymentMethod": "WALLET",
+            "paymentReceived": 1,
+            "status": "placed",
+            "createdAt": "2026-10-27T05:13:34.637Z",
+            "updatedAt": "2026-10-27T05:13:34.637Z"
+        }
+    }
+
+4. Order list
+   Endpoints: http://103.164.67.226:9001/api/mobile/order
+   Method: GET
+   Resposne: 
+    {
+        "success": true,
+        "code": 200,
+        "message": "Orders fetched successfully",
+        "data": [
+            {
+                "_id": "6af572de580971711c055185",
+                "orderId": "055185",
+                "store_id": "6ad082b53e15bcbd5573b6d3",
+                "status": "placed",
+                "totalItems": 1,
+                "grandTotal": 94,
+                "paymentMethod": "WALLET",
+                "paymentReceived": 1,
+                "createdAt": "2026-11-12T08:03:42.267Z",
+                "itemNames": [
+                    "Kurkure Masala Munch Crisps"
+                ],
+                "previewImages": [
+                    "/uploads/products/933730f2-370c-43b4-ae02-3f08e315f58e.avif"
+                ],
+                "moreItems": 0
+            },
+            {
+                "_id": "6af54da619276cb7afffb28c",
+                "orderId": "FFB28C",
+                "store_id": "6ad082b53e15bcbd5573b6d3",
+                "status": "placed",
+                "totalItems": 1,
+                "grandTotal": 72,
+                "paymentMethod": "COD",
+                "paymentReceived": 0,
+                "createdAt": "2026-11-12T05:24:54.604Z",
+                "itemNames": [
+                    "Ginger (Adrak)"
+                ],
+                "previewImages": [
+                    "/uploads/products/966246aa-8a6c-4363-8411-580f48c6283c.avif"
+                ],
+                "moreItems": 0
+            },
+            {
+                "_id": "6ae9b73e09c0da4744aac8ff",
+                "orderId": "AAC8FF",
+                "store_id": "6ad082b53e15bcbd5573b6d3",
+                "status": "placed",
+                "totalItems": 4,
+                "grandTotal": 255,
+                "paymentMethod": "WALLET",
+                "paymentReceived": 1,
+                "createdAt": "2026-11-03T10:28:14.402Z",
+                "itemNames": [
+                    "Onion (Pyaz)"
+                ],
+                "previewImages": [
+                    "/uploads/products/b121e551-cff9-48a4-bec2-32af8868ca18.avif"
+                ],
+                "moreItems": 0
+            }
+        ],
+        "pagination": {
+            "total": 3,
+            "page": 1,
+            "limit": 10,
+            "totalPages": 1,
+            "hasNextPage": false,
+            "hasPrevPage": false
+        }
+    }
+
+5. Order details
+   Endpoints: http://103.164.67.226:9001/api/mobile/order/6acdc259d762aeb3ef44fd2b
+   Method: GET
+   Resposne: 
+    {
+        "success": true,
+        "code": 200,
+        "message": "Order fetched successfully",
+        "data": {
+            "_id": "6af54de6d5c7d4a7dedc681a",
+            "orderId": "DC681A",
+            "user_id": "6ae9b5a809c0da4744aac78f",
+            "store_id": "6ad082b53e15bcbd5573b6d3",
+            "items": [
+                {
+                    "product_id": "6abb8f74538cc7254a32a3ae",
+                    "variant_id": null,
+                    "variant": null,
+                    "name": "Ginger (Adrak)",
+                    "slug": "ginger-adrak",
+                    "mainImage": "/uploads/products/966246aa-8a6c-4363-8411-580f48c6283c.avif",
+                    "currency": "INR",
+                    "price": 39,
+                    "sellingPrice": 32,
+                    "quantity": 1,
+                    "itemTotal": 32
+                }
+            ],
+            "shippingAddress": {
+                "address_id": "6aeac56a887ba75576ecfa7a",
+                "fullName": "Mukesh",
+                "phone": "9876543210",
+                "addressLine1": "234, Mohali",
+                "addressLine2": "Mohali",
+                "landmark": "Home",
+                "city": "Sahibzada Ajit Singh Nagar",
+                "state": "Punjab",
+                "country": "India",
+                "pincode": "160055",
+                "latitude": 30.7046486,
+                "longitude": 76.71787259999999
+            },
+            "totalItems": 1,
+            "grandTotal": 72,
+            "summary": {
+                "items_total": 32,
+                "price_total": 39,
+                "discount": 7,
+                "grandTotal": 72,
+                "handling_charge": 10,
+                "delivery_charge": 30
+            },
+            "paymentMethod": "COD",
+            "coupon_code": "",
+            "paymentReceived": 0,
+            "status": "placed",
+            "createdAt": "2026-11-12T05:25:58.724Z",
+            "updatedAt": "2026-11-12T05:25:58.724Z"
+        }
+    }
+
+
+---------------------------- STORE ----------------------------------
+* Bearer Token required 
+
+1. Get nearby stores (Within 5 KM radius)
+   Endpoints: http://103.164.67.226:9001/api/mobile/store/nearby?longitude=76.7179&latitude=30.7226
+   Method: GET
+   Resposne: 
+    {
+        "success": true,
+        "code": 200,
+        "message": "Nearby stores fetched successfully",
+        "data": [
+            {
+                "_id": "6ad082b53e15bcbd5573b6d3",
+                "store_name": "Fresh Mart",
+                "store_description": "Daily groceries and fresh produce",
+                "store_logo": "/uploads/stores/9d94fc67-e326-4160-9250-8375280e6e7e.png",
+                "store_banner": "",
+                "address": "Plot 12, Phase 8, Industrial Area",
+                "state": "Punjab",
+                "city": "Mohali",
+                "location": {
+                    "type": "Point",
+                    "coordinates": [
+                        76.7179,
+                        30.7046
+                    ]
+                },
+                "distance_km": 2
+            },
+            {
+                "_id": "6ad5e31016f3c5633890796e",
+                "store_name": "Green Basket",
+                "store_description": "Fresh vegetables, fruits, dairy products and daily essentials",
+                "store_logo": "/uploads/stores/b0cee00d-98c5-4144-ab27-98200b1e8f84.png",
+                "store_banner": "",
+                "address": "Plot 12, Phase 8, Industrial Area fsfsdgdfgdfgdf",
+                "state": "Punjab",
+                "city": "Mohali",
+                "location": {
+                    "type": "Point",
+                    "coordinates": [
+                        76.7215,
+                        30.6912
+                    ]
+                },
+                "distance_km": 3.5
+            }
+        ],
+        "pagination": {
+            "total": 2,
+            "page": 1,
+            "limit": 10,
+            "totalPages": 1,
+            "hasNextPage": false,
+            "hasPrevPage": false
+        }
+    }
+
+2. Set active store
+   Endpoints: http://103.164.67.226:9001/api/mobile/store/active-store
+   Method: PATCH
+   Payload: 
+    {
+        "user_id":"6abe3c9c6f7301f191416182",
+        "store_id": "6ad082b53e15bcbd5573b6d3"
+    }
+   Resposne: 
+    {
+        "success": true,
+        "code": 200,
+        "message": "Active store updated successfully",
+        "data": {
+            "_id": "6abe3c9c6f7301f191416182",
+            "name": "Kshitish Kumar",
+            "user_id": "60191b1e-8b28-43b8-abed-1f9ccb90f32d",
+            "active_store_id": {
+                "_id": "6ad082b53e15bcbd5573b6d3",
+                "store_name": "Fresh Mart",
+                "store_logo": "/uploads/stores/9d94fc67-e326-4160-9250-8375280e6e7e.png",
+                "address": "Plot 12, Phase 8, Industrial Area",
+                "city": "Mohali"
+            }
+        }
+    }
+
+3. Fetch Store details and user default address by storeId
+   Endpoints: http://103.164.67.226:9001/api/mobile/store/6ad082b53e15bcbd5573b6d3/details
+   Method: GET
+   Resposne:
+    {
+        "success": true,
+        "code": 200,
+        "message": "Store details and user address fetched successfully",
+        "data": {
+            "store_details": {
+                "_id": "6ad082b53e15bcbd5573b6d3",
+                "store_name": "Fresh Mart",
+                "store_description": "Daily groceries and fresh produce",
+                "store_logo": "/uploads/stores/9d94fc67-e326-4160-9250-8375280e6e7e.png",
+                "store_banner": "/uploads/stores/6eac9fcf-be35-469a-8780-ff06055f2c23.jpg",
+                "address": "Plot 12, Phase 8, Industrial Area",
+                "state": "Punjab",
+                "city": "Mohali",
+                "location": {
+                    "type": "Point",
+                    "coordinates": [
+                        76.7179,
+                        30.7046
+                    ]
+                }
+            },
+            "user_address": [
+                {
+                    "_id": "6ac72e8a54a40d0d59990774",
+                    "user_id": "6aa82022fe9f09307609647b",
+                    "fullName": "Mukesh",
+                    "countryCode": "+91",
+                    "phone": "9876543210",
+                    "addressLine1": "F146, mohali",
+                    "addressLine2": "Mohali",
+                    "landmark": "Work",
+                    "city": "Sahibzada Ajit Singh Nagar",
+                    "state": "Punjab",
+                    "country": "India",
+                    "pincode": "160055",
+                    "isDefault": true,
+                    "latitude": 30.7046486,
+                    "longitude": 76.71787259999999,
+                    "createdAt": "2026-10-08T05:47:54.504Z",
+                    "updatedAt": "2026-10-21T11:29:04.933Z",
+                    "__v": 0
+                }
+            ]
+        }
+    }
+
+
+---------------------------- RAZORPAY PAYMENT GATEWAY ----------------------------------
+* Bearer Token required 
+
+1. Create Razorpay Order
+   Endpoints: http://103.164.67.226:9001/api/mobile/payment/razorpay/order
+   Method: POST
+   Payload: 
+    {
+        "order_id":"6adaeefca8877ffd38a66aa6"
+    }
+
+   Resposne: 
+    {
+        "success": true,
+        "code": 200,
+        "message": "Payment order created successfully",
+        "data": {
+            "key_id": "rzp_test_TqVx9pMb638BJn",
+            "payment_id": "6adaeefca8877ffd38a66aa8",
+            "order_id": "6adaeefca8877ffd38a66aa6",
+            "razorpay_order_id": "order_TrETooDhdpy5GS",
+            "amount": 190,
+            "amount_minor": 19000,
+            "currency": "INR",
+            "expires_at": "2026-10-23T05:42:04.100Z"
+        }
+    }
+
+2. Verify payment
+   Endpoints: http://103.164.67.226:9001/api/mobile/payment/razorpay/verify
+   Method: POST
+   * Note: You will receive the razorpay_payment_id, razorpay_order_id, and razorpay_signature from the Razorpay SDK after a successful payment.
+   
+   Payload: 
+    {
+    "razorpay_payment_id": "pay_TrEXC5di0xLpMo",
+    "razorpay_order_id": "order_TrETooDhdpy5GS",
+    "razorpay_signature": "d49138f660572650d9b0b4538ef259bcf7e531bc030f005dbb6c3fd74409470a"
+    }
+
+   Resposne: 
+    {
+        "success": true,
+        "code": 200,
+        "message": "Payment verified successfully",
+        "data": {
+            "payment": {
+                "_id": "6adaeefca8877ffd38a66aa8",
+                "order_id": "6adaeefca8877ffd38a66aa6",
+                "user_id": "6abe3c9c6f7301f191416182",
+                "method": "ONLINE",
+                "amount": 190,
+                "currency": "INR",
+                "status": "paid",
+                "paid_at": "2026-10-23T05:26:31.676Z",
+                "expires_at": "2026-10-23T05:42:04.100Z",
+                "createdAt": "2026-10-23T05:22:04.102Z",
+                "updatedAt": "2026-10-23T05:26:31.676Z"
+            },
+            "order_status": "placed"
+        }
+    }
+
+
+---------------------------- WALLET ----------------------------------
+* Bearer Token required 
+
+1. Add Money to Wallet
+   Endpoints: http://103.164.67.226:9001/api/mobile/wallet/topup
+   Method: POST
+   Payload: 
+    {
+        "amount": 200
+    }
+
+   Resposne:
+    {
+        "success": true,
+        "code": 201,
+        "message": "Top-up order created successfully",
+        "data": {
+            "key_id": "rzp_test_TqVx9pMb638BJn",
+            "topup_id": "6ae02e5340d405c083d27f07",
+            "razorpay_order_id": "order_Tso89Yz2R2CJRA",
+            "amount": 200,
+            "amount_minor": 20000,
+            "currency": "INR",
+            "expires_at": "2026-10-27T05:13:39.251Z"
+        }
+    }
+
+2. Verify wallet topup
+   Endpoints: http://103.164.67.226:9001/api/mobile/wallet/topup/verify
+   Method: POST
+   Payload: 
+    {
+    "razorpay_payment_id": "pay_TsoDjMa0ObYgnu",
+    "razorpay_order_id": "order_Tso89Yz2R2CJRA",
+    "razorpay_signature": "7458b1e230113a9561847501c965adcef5a851271752bb5681957d365bfb4417"
+    }
+  
+   Resposne:
+    {
+        "success": true,
+        "code": 200,
+        "message": "Top-up verified successfully",
+        "data": {
+            "topup": {
+                "_id": "6ae02e5340d405c083d27f07",
+                "amount": 200,
+                "amount_minor": 20000,
+                "currency": "INR",
+                "status": "paid",
+                "paid_at": "2026-10-27T05:00:03.810Z",
+                "expires_at": "2026-10-27T05:13:39.251Z"
+            },
+            "wallet": {
+                "_id": "6ae02a1291e8e05fa65f7255",
+                "user_id": "6abe3c9c6f7301f191416182",
+                "balance": 500,
+                "balance_paise": 50000,
+                "currency": "INR",
+                "status": "active"
+            }
+        }
+    }
+
+3. Fetch Walllet Balance
+   Endpoints: http://103.164.67.226:9001/api/mobile/wallet
+   Method: GET
+   Resposne:
+    {
+        "success": true,
+        "code": 200,
+        "message": "Wallet fetched successfully",
+        "data": {
+            "_id": "6ae02a1291e8e05fa65f7255",
+            "user_id": "6abe3c9c6f7301f191416182",
+            "balance": 310,
+            "balance_paise": 31000,
+            "currency": "INR",
+            "status": "active"
+        }
+    }
+
+4. Wallet Transactions
+   Endpoints: http://103.164.67.226:9001/api/mobile/wallet/transactions?page=1&limit=10&type=credit
+   * Type Options:- credit, debit
+   Method: GET
+   Resposne:
+    {
+        "success": true,
+        "code": 200,
+        "message": "Transactions fetched successfully",
+        "data": [
+            {
+                "_id": "6ae02fd340d405c083d27f1b",
+                "type": "credit",
+                "amount": 200,
+                "amount_minor": 20000,
+                "balance_after": 500,
+                "source": "topup",
+                "reference_type": "WalletTopup",
+                "reference_id": "6ae02e5340d405c083d27f07",
+                "note": "",
+                "createdAt": "2026-10-27T05:00:03.966Z"
+            },
+            {
+                "_id": "6ae02b7c40d405c083d27ec5",
+                "type": "credit",
+                "amount": 500,
+                "amount_minor": 50000,
+                "balance_after": 500,
+                "source": "topup",
+                "reference_type": "WalletTopup",
+                "reference_id": "6ae02a6240d405c083d27eb5",
+                "note": "",
+                "createdAt": "2026-10-27T04:41:32.376Z"
+            }
+        ],
+        "pagination": {
+            "total": 2,
+            "page": 1,
+            "limit": 10,
+            "totalPages": 1,
+            "hasNextPage": false,
+            "hasPrevPage": false
+        }
+    }
+
+5. Get Quick Topup Amounts
+   Endpoints: http://103.164.67.226:9001/api/mobile/wallet/quick-topup-amounts
+   Method: GET
+   Resposne: 
+    {
+        "success": true,
+        "code": 200,
+        "message": "Wallet quick top-up amounts fetched successfully",
+        "data": {
+            "quick_topup_amounts": [
+                100,
+                1000,
+                5000,
+                10000
+            ],
+            "min_topup": 100,
+            "max_topup": 10000
+        }
+    }
+
+---------------------------- WISHLIST ----------------------------------
+* Bearer Token required 
+
+1. Add/Remove from Wishlist
+   Endpoints: http://103.164.67.226:9001/api/mobile/wishlist/6abbab48538cc7254a32a47f/toggle
+   * 6abbab48538cc7254a32a47f: productId
+   Method: POST
+   Resposne: 
+    {
+        "success": true,
+        "code": 200,
+        "message": "Product added to wishlist",
+        "data": {
+            "wishlisted": true
+        }
+    }
+
+2. Fetch My Wishlists
+   Endpoints: http://103.164.67.226:9001/api/mobile/wishlist
+   Method: GET
+   Resposne: 
+    {
+        "success": true,
+        "code": 200,
+        "message": "Wishlist fetched successfully",
+        "data": [
+            {
+                "_id": "6ae07954e8c64411683c2b82",
+                "product": {
+                    "_id": "6abbab48538cc7254a32a47f",
+                    "name": "Lotto Men Mavin Court Sneakers",
+                    "mainImage": "/uploads/products/0efa4c74-1606-4d81-a608-65f31871c31c.jpg",
+                    "currency": "INR",
+                    "sellingPrice": 1743,
+                    "price": 4999,
+                    "stock": 535,
+                    "stockStatus": "in_stock",
+                    "hasVariants": true
+                },
+                "addedAt": "2026-10-27T10:13:40.985Z"
+            }
+        ],
+        "pagination": {
+            "total": 1,
+            "page": 1,
+            "limit": 10,
+            "totalPages": 1,
+            "hasNextPage": false,
+            "hasPrevPage": false
+        }
+    }
+
+
+---------------------------- USER ----------------------------------
+* Bearer Token required 
+
+1. Get My Profile
+   Endpoints: http://103.164.67.226:9001/api/mobile/user/profile
+   Method: GET
+   Resposne:  
+    {
+        "success": true,
+        "code": 200,
+        "message": "Success",
+        "data": {
+            "_id": "6ae084b25238e3e347a2fe5c",
+            "name": "John Doe",
+            "email": "johndoe@yopmail.com",
+            "countryCode": "+91",
+            "phone": "8456214508",
+            "profilePicture": "/uploads/profiles/5fe722bb-8f14-4027-8fdb-2d9541180751.jpg"
+        }
+    }
+
+2. Update Profile
+   Endpoints: http://103.164.67.226:9001/api/mobile/user/profile
+   Method: PATCH
+   Payload(form-data): name and profilePicture
+   Resposne:  
+    {
+        "success": true,
+        "code": 200,
+        "message": "Profile updated successfully",
+        "data": {
+            "_id": "6ae084b25238e3e347a2fe5c",
+            "name": "John Doe",
+            "email": "johndoe@yopmail.com",
+            "countryCode": "+91",
+            "phone": "8456214508",
+            "profilePicture": "/uploads/profiles/5fe722bb-8f14-4027-8fdb-2d9541180751.jpg"
+        }
+    }
+
+3. For email change or add
+    Step-1: 
+        Endpoints: http://103.164.67.226:9001/api/mobile/user/request-email-change
+        Method: POST
+        Payload: 
+            {
+                "newEmail":"johndoe@yopmail.com"
+            }
+        Resposne: 
+            {
+                "success": true,
+                "code": 200,
+                "message": "OTP sent to new email address",
+                "data": null
+            }
+
+    Step-2:
+        Endpoints: http://103.164.67.226:9001/api/mobile/user/verify-email-change
+        Method: POST
+        Payload:
+            {
+                "otp":"663082"
+            }
+        Resposne: 
+            {
+                "success": true,
+                "code": 200,
+                "message": "Email updated successfully",
+                "data": null
+            }
+
+4. For phone change or add
+    Step-1: 
+        Endpoints: http://103.164.67.226:9001/api/mobile/user/request-phone-change
+        Method: POST
+        Payload: 
+            {
+                "newPhone":"7087377473",
+                "countryCode": "+91"
+            }
+        Resposne: 
+            {
+                "success": true,
+                "code": 200,
+                "message": "OTP sent to new phone number",
+                "data": null
+            }
+
+    Step-2:
+        Endpoints: http://103.164.67.226:9001/api/mobile/user/verify-phone-change
+        Method: POST
+        Payload:
+            {
+                "otp":"178609"
+            }
+        Resposne: 
+            {
+                "success": true,
+                "code": 200,
+                "message": "Phone number updated successfully",
+                "data": null
+            }
+
+5. Delete Own Account
+    Endpoints: http://103.164.67.226:9001/api/mobile/user/profile
+    Method: DELETE
+    Resposne: 
+        {
+            "success": true,
+            "code": 200,
+            "message": "Your account has been deleted successfully",
+            "data": null
+        }
+
+6. Update Location
+    Endpoints: http://103.164.67.226:9001/api/user/location
+    Method: PATCH
+    Payload: 
+    {
+        "latitude": 30.7046486,
+        "longitude": 76.71787259999999
+    }
+    Resposne: 
+    {
+        "success": true,
+        "code": 200,
+        "message": "Location updated successfully",
+        "data": {
+            "user_id": "cb37d883-34a7-45c0-ab00-f8a037bf50a8",
+            "fullName": "Mukesh",
+            "email": "mk2@yopmail.com",
+            "countryCode": "+91",
+            "phone": "9876543210",
+            "address": "Mohali",
+            "latitude": 30.7046486,
+            "longitude": 76.71787259999999,
+            "status": 1
+        }
+    }
+
+
+---------------------------- APP CONTENT ----------------------------------
+* Bearer Token required 
+
+1. Contact Us details
+   Endpoints: http://103.164.67.226:9001/api/mobile/app-content/contact-us
+   Method: GET
+   Resposne:  
+    {
+        "success": true,
+        "code": 200,
+        "message": "Contact Us details fetched successfully",
+        "data": {
+            "_id": "6ad082b53e15bcbd5573b6d3",
+            "store_logo": "/uploads/stores/9d94fc67-e326-4160-9250-8375280e6e7e.png",
+            "email": "freshmart.support@yopmail.com",
+            "phone": "+919876543210",
+            "timings": [
+                {
+                    "days": "Mon - Fri",
+                    "hours": "9:00 AM - 9:00 PM"
+                },
+                {
+                    "days": "Sat",
+                    "hours": "10:00 AM - 6:00 PM"
+                },
+                {
+                    "days": "Sun",
+                    "hours": "Closed"
+                }
+            ]
+        }
+    }
+
+2. Help section data(Faq)
+   Endpoints: http://103.164.67.226:9001/api/mobile/app-content/help
+   Method: GET
+   Resposne:  
+    {
+        "success": true,
+        "code": 200,
+        "message": "Active FAQs fetched successfully",
+        "data": [
+            {
+                "_id": "6ae2e7c8bf7a4cd938872d78",
+                "question": "How do restock notifications work?",
+                "answer": "Tap Notify on an out-of-stock product. The app will mark that product for a future availability alert."
+            },
+            {
+                "_id": "6ae2e7b0bf7a4cd938872d74",
+                "question": "When will I receive my refund?",
+                "answer": "For this demo, approved refunds are shown as processed within 5–7 business days."
+            },
+            {
+                "_id": "6ae2e79fbf7a4cd938872d6f",
+                "question": "What if an item is missing?",
+                "answer": "Open the order details and choose Need help with this order. Our demo support team will review the request."
+            },
+            {
+                "_id": "6ae2e78bbf7a4cd938872d6b",
+                "question": "How can I change my delivery address?",
+                "answer": "You can manage saved addresses from Account → Delivery addresses. An address cannot be changed after dispatch."
+            },
+            {
+                "_id": "6ae2e773bf7a4cd938872d67",
+                "question": "Where is my order?",
+                "answer": "Open My Orders, select your active order, and view its latest delivery status."
+            }
+        ]
+    }
+
+
+---------------------------- COUPON ----------------------------------
+* Bearer Token required 
+
+1. Apply coupon
+   Endpoints: http://103.164.67.226:9001/api/mobile/coupon/apply
+   Method: POST
+   Payload: 
+    {
+        "code": "FRESH50"
+    }
+   Resposne: 
+    {
+        "success": true,
+        "code": 200,
+        "message": "Coupon applied successfully",
+        "data": {
+            "coupon_id": "6ae842c63eb40f2abfeca1cf",
+            "code": "FRESH50",
+            "title": "fresh 50 coupon",
+            "discount_type": "percentage",
+            "discount_value": 50,
+            "order_amount": 500,
+            "discount_amount": 250,
+            "final_amount": 250,
+            "grand_total": 255
+        }
+    }
+
+2. Fetch Coupon list accroding Order amount
+   Endpoints: http://103.164.67.226:9001/api/mobile/coupon/available
+   Method: GET
+   Resposne: 
+    {
+        "success": true,
+        "code": 200,
+        "message": "Coupons fetched successfully",
+        "data": [
+            {
+                "_id": "6ae48a3c1766d6df74360fc1",
+                "code": "SPECIAL14",
+                "discount_value": 350,
+                "discount_type": "fixed",
+                "title": "Flat ₹350 Off Inside! 🎉",
+                "description": "Get a flat ₹350 off on all orders above ₹500. Don't miss out!"
+            },
+            {
+                "_id": "6ae842c63eb40f2abfeca1cf",
+                "code": "FRESH50",
+                "discount_value": 50,
+                "discount_type": "percentage",
+                "title": "fresh 50 coupon",
+                "description": "Get a flat 50% discount on a minimum order of ₹299"
+            }
+        ]
+    }
+
+ 
+---------------------------- DEVICE TOKEN ----------------------------------
+* Bearer Token required 
+
+1. Save device token
+   Endpoints: http://103.164.67.226:9001/api/mobile/device-token
+   Method: POST
+   Payload: 
+    {
+        "token": "fake-token-1234",
+        "platform": "ios" // platform options:- android, ios
+    }
+   Resposne: 
+    {
+        "success": true,
+        "code": 200,
+        "message": "Device token saved successfully",
+        "data": {
+            "_id": "6af43e6bd9b9389af98bc821",
+            "token": "fake-token-1234",
+            "createdAt": "2026-11-11T10:07:38.974Z",
+            "platform": "ios",
+            "updatedAt": "2026-11-11T10:07:38.974Z",
+            "userId": "6abe3c9c6f7301f191416182"
+        }
+    }
+
+2. Delete device token (when logout)
+   Endpoints: http://103.164.67.226:9001/api/mobile/device-token
+   Method: DELETE
+   Payload: 
+    {
+        "token": "fake-token-123"
+    }
+   Resposne:
+    {
+        "success": true,
+        "code": 200,
+        "message": "Device token removed successfully",
+        "data": {
+            "acknowledged": true,
+            "deletedCount": 1
+        }
+    }
+
+
+---------------------------- DELIVERY MAP API ----------------------------------
+* Bearer Token required 
+
+1. Get user and store co-ordinates
+   Endpoints: http://103.164.67.226:9001/api/mobile/delivery/location-details
+   Method: GET
+   Resposne: 
+    {
+        "success": true,
+        "code": 200,
+        "message": "Checkout location details fetched successfully",
+        "data": {
+            "user_coordinates": {
+                "latitude": 30.7104536,
+                "longitude": 76.7184364
+            },
+            "store_coordinates": {
+                "latitude": 30.742,
+                "longitude": 76.7215
+            },
+            "distance": "3.52 km"
+        }
+    }
+
+
+---------------------------- NOTIFICATIONS ----------------------------------
+* Bearer Token required 
+
+1. Fetch unread notifications
+   Endpoints: http://103.164.67.226:9001/api/mobile/notification?page=1&limit=10&notificationType=read
+   Method: GET
+   Query params values: read, unread
+   Resposne:
+    {
+        "success": true,
+        "code": 200,
+        "message": "Notifications fetched successfully",
+        "data": [
+            {
+                "_id": "6af572df580971711c055190",
+                "type": "order_placed",
+                "title": "Order placed 🎉",
+                "body": "Your order #055185 (1 item, ₹94) has been placed.",
+                "imageUrl": "",
+                "data": {
+                    "orderId": "6af572de580971711c055185",
+                    "storeId": "6ad082b53e15bcbd5573b6d3",
+                    "screen": "order_details"
+                },
+                "isRead": false,
+                "createdAt": "2026-11-12T08:03:43.052Z"
+            },
+            {
+                "_id": "6af57225580971711c0550f2",
+                "type": "order_placed",
+                "title": "Order placed 🎉",
+                "body": "Your order #0550EB (2 items, ₹114) has been placed.",
+                "imageUrl": "",
+                "data": {
+                    "orderId": "6af57224580971711c0550eb",
+                    "storeId": "6ad082b53e15bcbd5573b6d3",
+                    "screen": "order_details"
+                },
+                "isRead": false,
+                "createdAt": "2026-11-12T08:00:37.170Z"
+            },
+            {
+                "_id": "6af54de7d5c7d4a7dedc6821",
+                "type": "order_placed",
+                "title": "Order placed 🎉",
+                "body": "Your order #DC681A (1 item, ₹72) has been placed.",
+                "imageUrl": "",
+                "data": {
+                    "orderId": "6af54de6d5c7d4a7dedc681a",
+                    "storeId": "6ad082b53e15bcbd5573b6d3",
+                    "screen": "order_details"
+                },
+                "isRead": false,
+                "createdAt": "2026-11-12T05:25:59.027Z"
+            },
+            {
+                "_id": "6af54da619276cb7afffb293",
+                "type": "order_placed",
+                "title": "Order placed 🎉",
+                "body": "Your order #FFB28C (1 item, ₹72) has been placed.",
+                "imageUrl": "",
+                "data": {
+                    "orderId": "6af54da619276cb7afffb28c",
+                    "storeId": "6ad082b53e15bcbd5573b6d3",
+                    "screen": "order_details"
+                },
+                "isRead": false,
+                "createdAt": "2026-11-12T05:24:54.966Z"
+            }
+        ],
+        "pagination": {
+            "total": 4,
+            "page": 1,
+            "limit": 10,
+            "totalPages": 1,
+            "hasNextPage": false,
+            "hasPrevPage": false
+        }
+    } 
+
+2. Mark as read
+   Endpoints: http://103.164.67.226:9001/api/mobile/notification/6af572df580971711c055190/read
+   Method: PATCH
+   Resposne:
+    {
+        "success": true,
+        "code": 200,
+        "message": "Notification marked as read",
+        "data": {
+            "_id": "6af572df580971711c055190",
+            "type": "order_placed",
+            "title": "Order placed 🎉",
+            "body": "Your order #055185 (1 item, ₹94) has been placed.",
+            "imageUrl": "",
+            "data": {
+                "orderId": "6af572de580971711c055185",
+                "storeId": "6ad082b53e15bcbd5573b6d3",
+                "screen": "order_details"
+            },
+            "isRead": true,
+            "createdAt": "2026-11-12T08:03:43.052Z"
+        }
+    }
+
+3. Mark all as read
+   Endpoints: http://103.164.67.226:9001/api/mobile/notification/read-all
+   Method: PATCH
+   Resposne: 
+    {
+        "success": true,
+        "code": 200,
+        "message": "All notifications marked as read",
+        "data": {
+            "updated": 3
+        }
+    }
+
+
+---------------------------- NOTIFY-ME ----------------------------------
+* Bearer Token required 
+
+1. Subscribe notify-me
+   Endpoints: http://103.164.67.226:9001/api/mobile/notify-me
+   Method: POST
+   Payload: 
+    {
+        "productId":"6aec10c806542dd9f1e41aab"
+        // "variantId":"6ace148bcd292db0bfc71f13" // optional field if has variant then required only
+    }
+   Resposne: 
+    {
+        "success": true,
+        "code": 200,
+        "message": "We'll notify you when it's back in stock",
+        "data": {
+            "_id": "6af6e10fd9b9389af98d1307",
+            "product_id": "6aec10c806542dd9f1e41aab",
+            "user_id": "6ae9b5a809c0da4744aac78f",
+            "variant_id": null,
+            "status": "pending",
+            "createdAt": "2026-11-13T10:06:07.010Z",
+            "store_id": "6ad082b53e15bcbd5573b6d3",
+            "updatedAt": "2026-11-13T10:06:07.010Z"
+        }
+    }
+
+2. Cancel notify-me
+   Endpoints: http://103.164.67.226:9001/api/mobile/notify-me/6af6e10fd9b9389af98d1307
+   Method: DELETE
+   Resposne: 
+    {
+        "success": true,
+        "code": 200,
+        "message": "Notify request removed",
+        "data": null
+    }
+

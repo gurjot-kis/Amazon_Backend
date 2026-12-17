@@ -12,6 +12,7 @@ router.get(
   requireActiveStore,
   ProductController.getProductsByCategoryId,
 );
+router.get("/search", requireActiveStore, ProductController.searchByName);
 router.get("/:id/details", ProductController.productDetails);
 
 export default router;

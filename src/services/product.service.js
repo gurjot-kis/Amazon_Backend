@@ -7,6 +7,8 @@ import VariantOption from "../models/variantOption.model.js";
 import Store from "../models/store.model.js";
 import { paginateAggregate } from "./pagination.service.js";
 import NotifyMeService from "./notify-me.service.js";
+import { AppError } from "../utils/AppError.js";
+import { toObjectId } from "../utils/object-id.js";
 
 const normalizeName = (value) => String(value).trim();
 const normalizeSku = (s) =>
@@ -255,6 +257,63 @@ const assertVendorStore = async (vendor_id, store_id) => {
 
 const assertObjectId = (id, label) => {
   if (!mongoose.Types.ObjectId.isValid(id)) throw new Error(`Invalid ${label}`);
+};
+
+const hideCostPrice = ({ costPrice, ...item }) => item;
+
+const mapVariant = (variant) => ({
+  _id: variant._id,
+  sku: variant.sku || "",
+  price: variant.price,
+  sellingPrice: variant.sellingPrice,
+  costPrice: variant.costPrice,
+  stock: variant.stock,
+  stockStatus: variant.stockStatus,
+  images: variant.images || [],
+  attributes: (variant.combination || []).map((item) => ({
+    type: {
+      _id: item.variant_type_id?._id || null,
+      name: item.variant_type_id?.name || "",
+    },
+    option: {
+      _id: item.variant_option_id?._id || null,
+      value: item.variant_option_id?.value || "",
+      label:
+        item.variant_option_id?.label || item.variant_option_id?.value || "",
+    },
+  })),
+});
+
+const attachVariants = async (products) => {
+  const productIds = products
+    .filter((product) => product.hasVariants)
+    .map((product) => product._id);
+
+  if (!productIds.length) {
+    return products.map((product) => ({ ...product, variants: [] }));
+  }
+
+  const variants = await ProductVariant.find({
+    product_id: { $in: productIds },
+    status: "active",
+  })
+    .populate("combination.variant_type_id", "name _id")
+    .populate("combination.variant_option_id", "value label _id")
+    .lean()
+    .exec();
+
+  const variantsByProduct = new Map();
+  for (const variant of variants) {
+    const key = String(variant.product_id);
+    const list = variantsByProduct.get(key) || [];
+    list.push(mapVariant(variant));
+    variantsByProduct.set(key, list);
+  }
+
+  return products.map((product) => ({
+    ...product,
+    variants: variantsByProduct.get(String(product._id)) || [],
+  }));
 };
 
 export const ProductService = {
@@ -1188,6 +1247,43 @@ export const ProductService = {
       { $set: { status } },
       { new: true },
     ).lean();
+  },
+
+  searchByName: async ({ store_id, name, page, limit }) => {
+    const term = String(name || "").trim();
+    if (!term) {
+      throw new AppError(400, "name is required");
+    }
+
+    if (!store_id || !String(store_id).trim()) {
+      throw new AppError(400, "store_id is required");
+    }
+
+    const storeId = toObjectId(store_id, "store_id");
+
+    // add your store availability fields here, e.g. status: "active"
+    const store = await Store.exists({ _id: storeId });
+    if (!store) {
+      throw new AppError(404, "Store not found");
+    }
+
+    const result = await ProductService.getAllProducts({
+      store_id: String(storeId),
+      search: term,
+      status: "active",
+      page,
+      limit,
+    });
+
+    const products = await attachVariants(result.data || []);
+
+    return {
+      ...result,
+      data: products.map((product) => ({
+        ...hideCostPrice(product),
+        variants: product.variants.map(hideCostPrice),
+      })),
+    };
   },
 };
 

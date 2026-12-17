@@ -1,4 +1,4 @@
-import { sendSuccess } from "../../helpers/response.helper.js";
+import { sendError, sendSuccess } from "../../helpers/response.helper.js";
 import ProductService from "../../services/product.service.js";
 import { AppError } from "../../utils/AppError.js";
 
@@ -48,6 +48,33 @@ export const ProductController = {
       });
     } catch (error) {
       next(error);
+    }
+  },
+
+  searchByName: async (req, res) => {
+    try {
+      const { name, page, limit } = req.query || {};
+      const { data, pagination } = await ProductService.searchByName({
+        store_id: activeStoreId(req),
+        name,
+        page,
+        limit,
+      });
+
+      return sendSuccess(res, {
+        message: "Products fetched successfully",
+        data,
+        pagination,
+      });
+    } catch (err) {
+      if (err instanceof AppError) {
+        return sendError(res, { code: err.statusCode, message: err.message });
+      }
+      console.error("[user-product]", err);
+      return sendError(res, {
+        code: 500,
+        message: "Unable to search products",
+      });
     }
   },
 };
