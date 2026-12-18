@@ -36,6 +36,38 @@ export const PosOrderController = {
     }
   },
 
+  placeMobileOrder: async (req, res) => {
+    try {
+      const { address_id, paymentMethod, coupon_code } = req.body || {};
+      let store_id = req.body?.store_id || req.query?.store_id;
+      if (!String(store_id || "").trim()) {
+        store_id = await PosOrderService.defaultStoreId(req.user._id);
+      }
+      const data = await PosOrderService.placeOrder({
+        vendor_id: req.user._id,
+        store_id,
+        address_id,
+        paymentMethod: paymentMethod || "ONLINE",
+        coupon_code,
+      });
+
+      return sendSuccess(res, {
+        code: 201,
+        message: "Order placed successfully",
+        data,
+      });
+    } catch (err) {
+      if (err instanceof AppError) {
+        return sendError(res, { code: err.statusCode, message: err.message });
+      }
+      if (err?.name === "ValidationError") {
+        return sendError(res, { code: 400, message: err.message });
+      }
+      console.error("[pos-order]", err);
+      return sendError(res, { code: 500, message: "Unable to place order" });
+    }
+  },
+
   placeOrder: async (req, res) => {
     try {
       const { address_id, paymentMethod, coupon_code } = req.body || {};

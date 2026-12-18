@@ -1,3 +1,4 @@
+import Address from "../../models/address.model.js";
 import Order from "../../models/order.model.js";
 import Store from "../../models/store.model.js";
 import User from "../../models/user.model.js";
@@ -262,6 +263,17 @@ export const PosOrderService = {
     });
   },
 
+  defaultStoreId: async (vendor_id) => {
+    const vendorId = toObjectId(vendor_id, "vendor_id");
+    const store = await Store.findOne({ vendor_id: vendorId })
+      .select("_id")
+      .sort({ is_default: -1, createdAt: 1 })
+      .lean()
+      .exec();
+    if (!store) throw new AppError(404, "Store not found");
+    return String(store._id);
+  },
+
   placeOrder: async ({
     vendor_id,
     store_id,
@@ -270,13 +282,45 @@ export const PosOrderService = {
     coupon_code,
   }) => {
     const { vendorId, storeId } = await assertVendorStore(vendor_id, store_id);
+    const providedAddressId = String(address_id || "").trim();
+    let temporaryAddressId = "";
 
-    return OrderService.placeOrder({
-      user_id: vendorId,
-      store_id: String(storeId),
-      address_id,
-      paymentMethod,
-      coupon_code,
-    });
+    try {
+      if (!providedAddressId) {
+        const vendor = await User.findById(vendorId)
+          .select("name phone countryCode")
+          .lean()
+          .exec();
+        const address = await Address.create({
+          user_id: vendorId,
+          fullName: vendor?.name || "POS",
+          countryCode: vendor?.countryCode || "+91",
+          phone: vendor?.phone || "0000000000",
+          addressLine1: "POS",
+          city: "NA",
+          state: "NA",
+          country: "NA",
+          pincode: "000000",
+          label: "others",
+          isDefault: false,
+        });
+        temporaryAddressId = String(address._id);
+      }
+
+      return await OrderService.placeOrder({
+        user_id: vendorId,
+        store_id: String(storeId),
+        address_id: providedAddressId || temporaryAddressId,
+        paymentMethod,
+        coupon_code,
+      });
+    } finally {
+      if (temporaryAddressId) {
+        await Address.deleteOne({
+          _id: temporaryAddressId,
+          user_id: vendorId,
+        }).exec();
+      }
+    }
   },
 };
