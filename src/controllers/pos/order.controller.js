@@ -70,7 +70,7 @@ export const PosOrderController = {
 
   placeOrder: async (req, res) => {
     try {
-      const { address_id, paymentMethod, coupon_code } = req.body || {};
+      const { address_id, paymentMethod, coupon_code, paid_amount } = req.body || {};
       const store_id = req.body?.store_id || req.query?.store_id;
       const data = await PosOrderService.placeOrder({
         vendor_id: req.user._id,
@@ -78,6 +78,7 @@ export const PosOrderController = {
         address_id,
         paymentMethod,
         coupon_code,
+        paid_amount,
       });
 
       return sendSuccess(res, {

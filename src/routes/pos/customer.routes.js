@@ -25,6 +25,12 @@ const router = express.Router();
 router.use(authMiddleware, authorizeRoles(ROLES.VENDOR));
 
 router.get("/list", PosCustomerController.listCustomers);
+router.get("/:customerId/orders", PosCustomerController.listOrders);
+router.post("/:customerId/payment", PosCustomerController.applyPayment);
+router.post(
+  "/:customerId/payment/verify",
+  PosCustomerController.verifyPayment,
+);
 router.post("/", optionalProfilePicture, PosCustomerController.addCustomer);
 router.put(
   "/:customerId",

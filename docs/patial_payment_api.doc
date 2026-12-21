@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta http-equiv="content-type" content="text/html; charset=utf-8"/>
+	<title>Partial Payment API</title>
+	<meta name="generator" content="LibreOffice 24.2.7.2 (Linux)"/>
+	<meta name="created" content="00:00:00"/>
+	<meta name="changed" content="2026-12-21T16:54:59.148321813"/>
+	<meta name="" content=""/>
+	<meta name="created" content="00:00:00">
+	<meta name="created" content="00:00:00">
+	<style type="text/css">
+		@page { size: 8.27in 11.69in; margin-left: 0.79in; margin-right: 0.39in; margin-top: 0.39in; margin-bottom: 0.39in }
+		p { color: #222222; font-family: "Calibri", "Arial", sans-serif; font-size: 11pt; line-height: 115%; margin-bottom: 0.1in; background: transparent; background: transparent }
+		h1 { color: #222222; margin-bottom: 0.08in; background: transparent; background: transparent; page-break-after: avoid }
+		h1.western { font-family: "Liberation Serif", serif; font-size: 22pt; font-weight: bold }
+		h1.cjk { font-family: "Noto Serif CJK SC"; font-size: 22pt; font-weight: bold }
+		h1.ctl { font-family: "Noto Sans Devanagari"; font-size: 22pt; font-weight: bold }
+		h2 { color: #222222; margin-top: 0.31in; margin-bottom: 0.08in; background: transparent; background: transparent; page-break-after: avoid }
+		h2.western { font-family: "Liberation Serif", serif; font-size: 16pt; font-weight: bold }
+		h2.cjk { font-family: "Noto Serif CJK SC"; font-size: 16pt; font-weight: bold }
+		h2.ctl { font-family: "Noto Sans Devanagari"; font-size: 16pt; font-weight: bold }
+		h3 { color: #222222; margin-top: 0.19in; margin-bottom: 0.08in; background: transparent; background: transparent; page-break-after: avoid }
+		h3.western { font-family: "Liberation Serif", serif; font-size: 13pt; font-weight: bold }
+		h3.cjk { font-family: "Noto Serif CJK SC"; font-size: 13pt; font-weight: bold }
+		h3.ctl { font-family: "Noto Sans Devanagari"; font-size: 13pt; font-weight: bold }
+		pre { color: #222222; background: transparent; background: transparent }
+		pre.western { font-family: "Liberation Mono", monospace; font-size: 10pt }
+		pre.cjk { font-family: "Noto Sans Mono CJK SC", monospace; font-size: 10pt }
+		pre.ctl { font-family: "Liberation Mono", monospace; font-size: 10pt }
+		td p { color: #222222; font-family: "Calibri", "Arial", sans-serif; font-size: 11pt; text-align: left; orphans: 0; widows: 0; background: transparent; background: transparent }
+		th p { color: #222222; font-family: "Calibri", "Arial", sans-serif; font-size: 11pt; font-weight: bold; text-align: left; orphans: 0; widows: 0; background: transparent; background: transparent }
+		code { font-family: "Consolas", monospace }
+		a:link { color: #000080; text-decoration: underline }
+		a:visited { color: #800000; text-decoration: underline }
+	</style>
+</head>
+<body lang="en-US" text="#222222" link="#000080" vlink="#800000" dir="ltr"><h1 class="western">
+Partial Payment API</h1>
+<p>Base URL: <code>api/pos</code></p>
+<p>These APIs belong to the POS partial-payment flow. A customer can
+owe money on more than one order. Partial payment is COD only. The
+cash amount is saved immediately, and the order is updated in the
+same response.</p>
+<p>Protected APIs require the header <code>Authorization: Bearer
+&lt;token&gt;</code>. The token comes from <code>POST /api/pos/login</code>.
+The account role must be Vendor. <code>store_id</code> must belong to
+that vendor. A missing store returns <code>400</code> with message
+<code>store_id is required</code>. A store owned by another vendor
+returns <code>404</code> with message <code>Store not found</code>.</p>
+<h2 class="western">Payment fields</h2>
+<p>These three fields are added wherever an order or a customer shows
+money still owed.</p>
+<table cellpadding="2" cellspacing="2">
+	<tr>
+		<th style="border: none; padding: 0in"><p>Parameter</p>
+		</th>
+		<th style="border: none; padding: 0in"><p>Description</p>
+		</th>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>paid_amount</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Amount already collected
+			for that order. This is the running total, not only the latest
+			slice.</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>pending_amount</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Amount still owed. On a
+			customer, this is the sum still owed at that store.</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>payment_status</p>
+		</td>
+		<td style="border: none; padding: 0in"><p><code>paid</code> when
+			pending is 0. <code>partial</code> when some money is paid and
+			some is still owed. <code>pending</code> when nothing has been
+			collected.</p>
+		</td>
+	</tr>
+</table>
+<p><code>paymentMethod</code> stays the method stored on the order
+(<code>COD</code>, <code>ONLINE</code>, or <code>WALLET</code>). A
+later cash payment does not change it.</p>
+<p>When an order has no partial-payment record:</p>
+<ul>
+	<li><p style="margin-bottom: 0in"><code>paymentReceived</code> 1
+	means the order is fully paid. <code>paid_amount</code> equals the
+	order total, <code>pending_amount</code> is 0, and <code>payment_status</code>
+	is <code>paid</code>. 
+	</p></li>
+	<li><p><code>paymentReceived</code> 0 means nothing is collected
+	yet. <code>paid_amount</code> is 0, <code>pending_amount</code>
+	equals the order total, and <code>payment_status</code> is <code>pending</code>.
+		</p></li>
+</ul>
+<p>When a payment brings <code>pending_amount</code> to 0,
+<code>paymentReceived</code> becomes 1. The order status is not
+changed, except an order that is still <code>payment_pending</code>
+becomes <code>placed</code>.</p>
+<p>Amounts are rounded to 2 decimal places. <code>cash</code> is
+accepted and stored as <code>COD</code>.</p>
+<h2 class="western">1. Vendor orders</h2>
+<p><b>Method:</b> GET</p>
+<p><b>URL:</b> <code>/api/pos/vendor/orders</code></p>
+<p><b>Auth:</b> Bearer token. Role must be Vendor.</p>
+<p>Existing order list. Each order now also returns <code>paid_amount</code>,
+<code>pending_amount</code>, and <code>payment_status</code>. Orders
+with status <code>payment_pending</code> are not in this list.</p>
+<h3 class="western">Sending parameters</h3>
+<table cellpadding="2" cellspacing="2">
+	<tr>
+		<th style="border: none; padding: 0in"><p>Parameter</p>
+		</th>
+		<th style="border: none; padding: 0in"><p>Where</p>
+		</th>
+		<th style="border: none; padding: 0in"><p>Required</p>
+		</th>
+		<th style="border: none; padding: 0in"><p>Description</p>
+		</th>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>page</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>query</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>No</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Page number. Default 1.</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>limit</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>query</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>No</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Page size. Default 10,
+			maximum 100.</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>store_id</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>query</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>No</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Limit results to one
+			store owned by the vendor.</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>status</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>query</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>No</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>placed, confirmed,
+			packed, shipped, delivered, cancelled</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>search</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>query</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>No</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Customer name, city, item
+			name, or order id</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>filter</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>query</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>No</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>today, week, month, or
+			custom. Omit for all dates. Dates use India time. Week is Monday
+			through Sunday.</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>start_date</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>query</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>When filter is custom</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>YYYY-MM-DD. Included in
+			the range.</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>end_date</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>query</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>When filter is custom</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>YYYY-MM-DD. Included in
+			the range.</p>
+		</td>
+	</tr>
+</table>
+<h3 class="western">Response parameters</h3>
+<p><code>data</code> is an array of orders. Each order contains the
+existing list fields plus the payment fields:</p>
+<table cellpadding="2" cellspacing="2">
+	<tr>
+		<th style="border: none; padding: 0in"><p>Parameter</p>
+		</th>
+		<th style="border: none; padding: 0in"><p>Description</p>
+		</th>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>_id</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Order id</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>store</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Object with _id, name,
+			logo</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>customerName</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Customer name</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>phone</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Customer phone</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>city</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Customer city</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>totalItems</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Total item quantity</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>vendorTotal</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Sum of item totals</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>grandTotal</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Order total</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>paymentMethod</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>COD, ONLINE, or WALLET.
+			This is the original order method.</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>paymentReceived</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>0 unpaid or partial, 1
+			fully paid</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>paid_amount</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Amount already collected</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>pending_amount</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Amount still owed on this
+			order</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>payment_status</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>paid, partial, or pending</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>status</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Current order status</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>nextStatuses</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Statuses the vendor can
+			set next</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>createdAt</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Order date</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>itemNames</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Up to two item names</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>previewImage</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>First item image</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>moreItems</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Count of items beyond the
+			two names</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>user_image</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Customer profile image
+			path</p>
+		</td>
+	</tr>
+</table>
+<p><code>pagination</code> contains <code>total</code>, <code>page</code>,
+<code>limit</code>, <code>totalPages</code>, <code>hasNextPage</code>,
+<code>hasPrevPage</code>.</p>
+<p><b>Message:</b> Orders fetched successfully</p>
+<h2 class="western">2. Customer list</h2>
+<p><b>Method:</b> GET</p>
+<p><b>URL:</b> <code>/api/pos/customer/list</code></p>
+<p><b>Auth:</b> Bearer token. Role must be Vendor.</p>
+<p>Each customer now includes <code>pending_amount</code>, the total
+still owed at this store. <code>0</code> means the customer does not
+owe money. A walk-in customer with no linked user also returns <code>0</code>.</p>
+<h3 class="western">Sending parameters</h3>
+<table cellpadding="2" cellspacing="2">
+	<tr>
+		<th style="border: none; padding: 0in"><p>Parameter</p>
+		</th>
+		<th style="border: none; padding: 0in"><p>Where</p>
+		</th>
+		<th style="border: none; padding: 0in"><p>Required</p>
+		</th>
+		<th style="border: none; padding: 0in"><p>Description</p>
+		</th>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>store_id</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>query</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Yes</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Store owned by the
+			logged-in vendor</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>page</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>query</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>No</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Page number. Default 1.</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>limit</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>query</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>No</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Page size. Default 10,
+			maximum 100.</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>search</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>query</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>No</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Matches name, email, or
+			phone</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>name</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>query</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>No</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Matches name only</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>email</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>query</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>No</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Matches email only</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>phone</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>query</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>No</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Matches phone only</p>
+		</td>
+	</tr>
+</table>
+<h3 class="western">Response parameters</h3>
+<p><code>data</code> is an array of customers. Each customer
+contains:</p>
+<table cellpadding="2" cellspacing="2">
+	<tr>
+		<th style="border: none; padding: 0in"><p>Parameter</p>
+		</th>
+		<th style="border: none; padding: 0in"><p>Description</p>
+		</th>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>_id</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Customer id. Use this as
+			customerId on the order and payment APIs.</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>user_id</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Public user id, or an
+			empty string for a walk-in</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>name</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Customer name</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>email</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Email</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>phone</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Phone</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>countryCode</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Country code</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>profilePicture</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Profile image path</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>order_count</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Number of orders at this
+			store</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>last_order_at</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Date of the latest order,
+			or null</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>pending_amount</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Total still owed at this
+			store</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>address</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Address object, or null</p>
+		</td>
+	</tr>
+</table>
+<p><code>pagination</code> contains <code>total</code>, <code>page</code>,
+<code>limit</code>, <code>totalPages</code>, <code>hasNextPage</code>,
+<code>hasPrevPage</code>.</p>
+<p><b>Message:</b> Customers fetched successfully</p>
+<h2 class="western">3. Customer orders</h2>
+<p><b>Method:</b> GET</p>
+<p><b>URL:</b> <code>/api/pos/customer/:customerId/orders</code></p>
+<p><b>Auth:</b> Bearer token. Role must be Vendor.</p>
+<p><code>customerId</code> is the <code>_id</code> from the customer
+list. Cancelled orders are omitted. Orders that are still
+<code>payment_pending</code> are included, so a remaining balance can
+be collected as COD.</p>
+<h3 class="western">Sending parameters</h3>
+<table cellpadding="2" cellspacing="2">
+	<tr>
+		<th style="border: none; padding: 0in"><p>Parameter</p>
+		</th>
+		<th style="border: none; padding: 0in"><p>Where</p>
+		</th>
+		<th style="border: none; padding: 0in"><p>Required</p>
+		</th>
+		<th style="border: none; padding: 0in"><p>Description</p>
+		</th>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>customerId</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>path</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Yes</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Customer id from the
+			customer list</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>store_id</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>query</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Yes</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Store owned by the
+			logged-in vendor</p>
+		</td>
+	</tr>
+</table>
+<h3 class="western">Response parameters</h3>
+<p><code>data</code> contains:</p>
+<table cellpadding="2" cellspacing="2">
+	<tr>
+		<th style="border: none; padding: 0in"><p>Parameter</p>
+		</th>
+		<th style="border: none; padding: 0in"><p>Description</p>
+		</th>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>customer_id</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Customer user id</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>store_id</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Store id</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>paid_amount</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Sum already collected
+			across this customer's orders at the store</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>pending_amount</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Sum still owed across
+			this customer's orders at the store</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>orders</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Array of that customer's
+			orders, newest first</p>
+		</td>
+	</tr>
+</table>
+<p>Each item in <code>orders</code> contains:</p>
+<table cellpadding="2" cellspacing="2">
+	<tr>
+		<th style="border: none; padding: 0in"><p>Parameter</p>
+		</th>
+		<th style="border: none; padding: 0in"><p>Description</p>
+		</th>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>_id</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Order id. Send this as
+			order_id when taking a payment.</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>order_total</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Order grand total</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>paymentMethod</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Original order method:
+			COD, ONLINE, or WALLET</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>paymentReceived</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>0 or 1</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>status</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Order status</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>createdAt</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Order date</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>paid_amount</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Amount already collected
+			on this order</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>pending_amount</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Amount still owed on this
+			order</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>payment_status</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>paid, partial, or pending</p>
+		</td>
+	</tr>
+</table>
+<p><b>Message:</b> Customer orders fetched successfully</p>
+<h3 class="western">Errors</h3>
+<table cellpadding="2" cellspacing="2">
+	<tr>
+		<th style="border: none; padding: 0in"><p>Code</p>
+		</th>
+		<th style="border: none; padding: 0in"><p>Message</p>
+		</th>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>400</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>store_id is required</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>400</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>customer_id must be a
+			valid ObjectId</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>404</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Store not found</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>404</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Customer not found</p>
+		</td>
+	</tr>
+</table>
+<h2 class="western">4. Apply a split payment</h2>
+<p><b>Method:</b> POST</p>
+<p><b>URL:</b> <code>/api/pos/customer/:customerId/payment</code></p>
+<p><b>Auth:</b> Bearer token. Role must be Vendor.</p>
+<p>Content type: <code>application/json</code>.</p>
+<p>The cashier enters one received amount and chooses how to split it
+across the customer's orders. The client sends the split. The amounts
+in <code>orders</code> must add up to <code>amount</code>. Each
+amount must be greater than 0 and no more than that order's
+<code>pending_amount</code>. The order must belong to this customer
+and this store, and it must not be cancelled. The same order cannot
+be sent twice in one request.</p>
+<p><b>COD or cash:</b> partial payment is COD only. The payment is
+saved immediately. <code>paid_amount</code> and <code>pending_amount</code>
+on each selected order are updated in the response.</p>
+<h3 class="western">Sending parameters</h3>
+<table cellpadding="2" cellspacing="2">
+	<tr>
+		<th style="border: none; padding: 0in"><p>Parameter</p>
+		</th>
+		<th style="border: none; padding: 0in"><p>Where</p>
+		</th>
+		<th style="border: none; padding: 0in"><p>Required</p>
+		</th>
+		<th style="border: none; padding: 0in"><p>Description</p>
+		</th>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>customerId</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>path</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Yes</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Customer id from the
+			customer list</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>store_id</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>body or query</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Yes</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Store owned by the
+			logged-in vendor</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>amount</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>body</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Yes</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Total money received now.
+			Must be greater than 0.</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>method</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>body</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Yes</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>COD. cash is treated as
+			COD. Partial payment is COD only.</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>orders</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>body</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Yes</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Array of orders that
+			share this payment. At least one order.</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>orders[].order_id</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>body</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Yes</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Order id from Customer
+			orders</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>orders[].amount</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>body</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Yes</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>How much of this payment
+			goes to that order. Greater than 0 and not more than that order's
+			pending amount.</p>
+		</td>
+	</tr>
+</table>
+<h3 class="western">Example body</h3>
+<p>COD payment of 700, split as 600 on Order 3 and 100 on Order 4.
+The payment is saved immediately.</p>
+<pre class="western"><code>{</code>
+<code>  &quot;store_id&quot;: &quot;STORE_ID&quot;,</code>
+<code>  &quot;amount&quot;: 700,</code>
+<code>  &quot;method&quot;: &quot;COD&quot;,</code>
+<code>  &quot;orders&quot;: [</code>
+<code>    { &quot;order_id&quot;: &quot;ORDER_3&quot;, &quot;amount&quot;: 600 },</code>
+<code>    { &quot;order_id&quot;: &quot;ORDER_4&quot;, &quot;amount&quot;: 100 }</code>
+<code>  ]</code>
+<code>}</code></pre><h3 class="western">
+Response when method is COD(Payment done by any way)</h3>
+<p><b>Code:</b> 200</p>
+<p><b>Message:</b> Payment applied successfully</p>
+<p><code>data</code> contains:</p>
+<table cellpadding="2" cellspacing="2">
+	<tr>
+		<th style="border: none; padding: 0in"><p>Parameter</p>
+		</th>
+		<th style="border: none; padding: 0in"><p>Description</p>
+		</th>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>customer_id</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Customer user id</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>store_id</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Store id</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>amount</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Amount just received</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>method</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>COD</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>pending_amount</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>What this customer still
+			owes at the store after this payment, including orders that were
+			not in this request</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>orders</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Only the orders updated
+			by this payment</p>
+		</td>
+	</tr>
+</table>
+<p>Each updated order contains <code>_id</code>, <code>order_total</code>,
+<code>paymentMethod</code>, <code>paymentReceived</code>, <code>status</code>,
+<code>createdAt</code>, <code>paid_amount</code>, <code>pending_amount</code>,
+and <code>payment_status</code>.</p>
+<h2 class="western">6. Place order with a partial amount</h2>
+<p><b>Method:</b> POST</p>
+<p><b>URL:</b> <code>/api/pos/order/place</code></p>
+<p><b>Auth:</b> Bearer token. Role must be Vendor. The order uses the
+vendor cart for that store.</p>
+<p><code>paid_amount</code> is how much is collected while placing
+the order. Leave it out to keep the previous place-order behavior.</p>
+<div align="right">
+	<table width="676" cellpadding="2" cellspacing="0">
+		<col width="110"/>
+		<col width="124"/>
+		<col width="429"/>
+		<tr>
+			<th width="110" style="border: none; padding: 0in"><p>paid_amount</p>
+			</th>
+			<th width="124" style="border: none; padding: 0in"><p>paymentMethod</p>
+			</th>
+			<th width="429" style="border: none; padding: 0in"><p>Result</p>
+			</th>
+		</tr>
+		<tr>
+			<td width="110" style="border: none; padding: 0in"><p>Omitted or
+				blank</p>
+			</td>
+			<td width="124" style="border: none; padding: 0in"><p>COD</p>
+			</td>
+			<td width="429" style="border: none; padding: 0in"><p>Same
+				place-order behavior as before. No partial record is created.</p>
+			</td>
+		</tr>
+		<tr>
+			<td width="110" style="border: none; padding: 0in"><p>0</p>
+			</td>
+			<td width="124" style="border: none; padding: 0in"><p>COD</p>
+			</td>
+			<td width="429" style="border: none; padding: 0in"><p>Order is
+				saved as pending. paid_amount is 0 and pending_amount is the
+				order total.</p>
+			</td>
+		</tr>
+		<tr>
+			<td width="110" style="border: none; padding: 0in"><p>Greater than
+				0 and less than the total</p>
+			</td>
+			<td width="124" style="border: none; padding: 0in"><p>COD</p>
+			</td>
+			<td width="429" style="border: none; padding: 0in"><p>Saved
+				immediately. payment_status is partial.</p>
+			</td>
+		</tr>
+		<tr>
+			<td width="110" style="border: none; padding: 0in"><p>Equal to the
+				order total</p>
+			</td>
+			<td width="124" style="border: none; padding: 0in"><p>COD</p>
+			</td>
+			<td width="429" style="border: none; padding: 0in"><p>Saved
+				immediately. payment_status is paid and paymentReceived is 1.</p>
+			</td>
+		</tr>
+		<tr>
+			<td width="110" style="border: none; padding: 0in"><p>Greater than
+				the order total</p>
+			</td>
+			<td width="124" style="border: none; padding: 0in"><p>COD</p>
+			</td>
+			<td width="429" style="border: none; padding: 0in"><p>400. The
+				order is not kept.</p>
+			</td>
+		</tr>
+		<tr>
+			<td width="110" height="17" style="border: none; padding: 0in"><p><br/>
+
+				</p>
+			</td>
+			<td width="124" style="border: none; padding: 0in"><p><br/>
+
+				</p>
+			</td>
+			<td width="429" style="border: none; padding: 0in"><p><br/>
+
+				</p>
+			</td>
+		</tr>
+	</table>
+</div>
+<h3 class="western">Sending parameters</h3>
+<table cellpadding="2" cellspacing="2">
+	<tr>
+		<th style="border: none; padding: 0in"><p>Parameter</p>
+		</th>
+		<th style="border: none; padding: 0in"><p>Where</p>
+		</th>
+		<th style="border: none; padding: 0in"><p>Required</p>
+		</th>
+		<th style="border: none; padding: 0in"><p>Description</p>
+		</th>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>store_id</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>body or query</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Yes</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Store owned by the
+			logged-in vendor</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>address_id</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>body</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>No</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Address id. The order can
+			be placed without it.</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>paymentMethod</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>body</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>No</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>COD, ONLINE, or WALLET.
+			Default COD. Send paid_amount only with COD.</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>coupon_code</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>body</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>No</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>Coupon code</p>
+		</td>
+	</tr>
+	<tr>
+		<td style="border: none; padding: 0in"><p>paid_amount</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>body</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>No</p>
+		</td>
+		<td style="border: none; padding: 0in"><p>COD amount collected now.
+			0 or more. Partial payment is COD only.</p>
+		</td>
+	</tr>
+</table>
+<h3 class="western">Example body for cash</h3>
+<pre class="western"><code>{</code>
+<code>  &quot;store_id&quot;: &quot;STORE_ID&quot;,</code>
+<code>  &quot;paymentMethod&quot;: &quot;COD&quot;,</code>
+<code>  &quot;paid_amount&quot;: 400</code>
+<code>}</code></pre><h3 class="western">
+Response parameters</h3>
+<p><b>Code:</b> 201</p>
+<p><b>Message:</b> Order placed successfully</p>
+<p><code>data</code> is the order. It contains <code>_id</code>,
+<code>orderId</code>, <code>user_id</code>, <code>store_id</code>,
+<code>items</code>, <code>shippingAddress</code>, <code>totalItems</code>,
+<code>grandTotal</code>, <code>summary</code>, <code>paymentMethod</code>,
+<code>coupon_code</code>, <code>paymentReceived</code>, <code>status</code>,
+<code>createdAt</code>, and <code>updatedAt</code>.</p>
+<p>When <code>paid_amount</code> is sent and the method is COD, <code>data</code>
+also contains <code>paid_amount</code>, <code>pending_amount</code>,
+and <code>payment_status</code>.</p>
+<h2 class="western">9. APIs used for the 700 COD split</h2>
+<p>Partial payment is COD only. Send this body to apply the payment.
+The APIs below are the full set used for that payment, in order.</p>
+<pre class="western"><code>{</code>
+<code>  &quot;store_id&quot;: &quot;STORE_ID&quot;,</code>
+<code>  &quot;amount&quot;: 700,</code>
+<code>  &quot;method&quot;: &quot;COD&quot;,</code>
+<code>  &quot;orders&quot;: [</code>
+<code>    { &quot;order_id&quot;: &quot;ORDER_3&quot;, &quot;amount&quot;: 600 },</code>
+<code>    { &quot;order_id&quot;: &quot;ORDER_4&quot;, &quot;amount&quot;: 100 }</code>
+<code>  ]</code>
+<code>}</code></pre><p>
+Starting balances: Order 3 paid 400 of 1000, Order 4 paid 300 of 500,
+Order 5 paid 300 of 500. Customer pending amount is 1000.</p>
+<h3 class="western">9.1 Customer list</h3>
+<p><b>Method:</b> GET</p>
+<p><b>URL:</b> <code>/api/pos/customer/list?store_id=STORE_ID</code></p>
+<p>Use <code>data[]._id</code> as <code>customerId</code>.
+<code>pending_amount</code> is 1000 before this payment, and 300
+after it is saved.</p>
+<h3 class="western">9.2 Customer orders</h3>
+<p><b>Method:</b> GET</p>
+<p><b>URL:</b> <code>/api/pos/customer/CUSTOMER_ID/orders?store_id=STORE_ID</code></p>
+<p>Read each order <code>_id</code>, <code>paid_amount</code>, and
+<code>pending_amount</code>. Order 3 can take at most 600. Order 4
+can take at most 200. The body above sends 600 and 100, which are
+inside those limits, and 600 + 100 = 700.</p>
+<h3 class="western">9.3 Apply the COD payment</h3>
+<p><b>Method:</b> POST</p>
+<p><b>URL:</b> <code>/api/pos/customer/CUSTOMER_ID/payment</code></p>
+<p><b>Header:</b> <code>Authorization: Bearer TOKEN</code></p>
+<p><b>Body:</b> the JSON above.</p>
+<p><b>Message:</b> Payment applied successfully</p>
+<p>The payment is saved in this response. Order 3 becomes paid 1000,
+pending 0, payment_status paid. Order 4 becomes paid 400, pending
+100, payment_status partial. Order 5 is not in this request and stays
+paid 300, pending 200. Customer <code>pending_amount</code> is 300.</p>
+<h3 class="western">9.4 Vendor orders after the payment</h3>
+<p><b>Method:</b> GET</p>
+<p><b>URL:</b> <code>/api/pos/vendor/orders?store_id=STORE_ID</code></p>
+<p>Order 3 shows <code>paid_amount</code> 1000, <code>pending_amount</code>
+0, <code>payment_status</code> paid. Order 4 shows <code>paid_amount</code>
+400, <code>pending_amount</code> 100, <code>payment_status</code>
+partial. Order 5 shows <code>paid_amount</code> 300, <code>pending_amount</code>
+200, <code>payment_status</code> partial. <code>paymentMethod</code>
+stays the original method stored on each order.</p>
+<h2 class="western">10. COD split of 700 as 300 + 200 + 200</h2>
+<pre class="western"><code>{</code>
+<code>  &quot;store_id&quot;: &quot;STORE_ID&quot;,</code>
+<code>  &quot;amount&quot;: 700,</code>
+<code>  &quot;method&quot;: &quot;COD&quot;,</code>
+<code>  &quot;orders&quot;: [</code>
+<code>    { &quot;order_id&quot;: &quot;ORDER_3&quot;, &quot;amount&quot;: 300 },</code>
+<code>    { &quot;order_id&quot;: &quot;ORDER_4&quot;, &quot;amount&quot;: 200 },</code>
+<code>    { &quot;order_id&quot;: &quot;ORDER_5&quot;, &quot;amount&quot;: 200 }</code>
+<code>  ]</code>
+<code>}</code></pre><p>
+<b>URL:</b> <code>POST /api/pos/customer/CUSTOMER_ID/payment</code></p>
+<p><b>Message:</b> Payment applied successfully. The payment is saved
+in this response.</p>
+<ul>
+	<li><p style="margin-bottom: 0in">Order 3: paid 700, pending 300,
+	payment_status partial 
+	</p></li>
+	<li><p style="margin-bottom: 0in">Order 4: paid 500, pending 0,
+	payment_status paid 
+	</p></li>
+	<li><p style="margin-bottom: 0in">Order 5: paid 500, pending 0,
+	payment_status paid 
+	</p></li>
+	<li><p>Customer pending_amount: 300 
+	</p></li>
+</ul>
+</body>
+</html>

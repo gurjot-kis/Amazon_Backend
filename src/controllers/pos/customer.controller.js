@@ -1,6 +1,8 @@
 import fs from "fs";
 import { sendSuccess, sendError } from "../../helpers/response.helper.js";
 import { PosCustomerService } from "../../services/pos/customer.service.js";
+import { PosOrderPaymentService } from "../../services/pos/order-payment.service.js";
+import { PosPaymentService } from "../../services/pos/payment.service.js";
 import { AppError } from "../../utils/AppError.js";
 
 const removeUpload = (filePath) => {
@@ -89,6 +91,80 @@ export const PosCustomerController = {
       }
       console.error("[pos-customer]", err);
       return sendError(res, { code: 500, message: "Unable to add customer" });
+    }
+  },
+
+  listOrders: async (req, res) => {
+    try {
+      const data = await PosOrderPaymentService.listCustomerOrders({
+        vendor_id: req.user._id,
+        store_id: req.query?.store_id,
+        customer_id: req.params?.customerId,
+      });
+      return sendSuccess(res, {
+        message: "Customer orders fetched successfully",
+        data,
+      });
+    } catch (err) {
+      if (err instanceof AppError) {
+        return sendError(res, { code: err.statusCode, message: err.message });
+      }
+      console.error("[pos-customer]", err);
+      return sendError(res, {
+        code: 500,
+        message: "Unable to fetch customer orders",
+      });
+    }
+  },
+
+  applyPayment: async (req, res) => {
+    try {
+      const { amount, method, orders } = req.body || {};
+      const data = await PosOrderPaymentService.applyPayment({
+        vendor_id: req.user._id,
+        store_id: req.body?.store_id || req.query?.store_id,
+        customer_id: req.params?.customerId,
+        amount,
+        method,
+        orders,
+      });
+      return sendSuccess(res, {
+        message: data.razorpay
+          ? "Complete the payment in Razorpay"
+          : "Payment applied successfully",
+        data,
+      });
+    } catch (err) {
+      if (err instanceof AppError) {
+        return sendError(res, { code: err.statusCode, message: err.message });
+      }
+      console.error("[pos-customer]", err);
+      return sendError(res, { code: 500, message: "Unable to apply payment" });
+    }
+  },
+
+  verifyPayment: async (req, res) => {
+    try {
+      const { razorpay_order_id, razorpay_payment_id, razorpay_signature } =
+        req.body || {};
+      const data = await PosPaymentService.verifyRazorpayPayment({
+        vendor_id: req.user._id,
+        store_id: req.body?.store_id || req.query?.store_id,
+        customer_id: req.params?.customerId,
+        razorpay_order_id,
+        razorpay_payment_id,
+        razorpay_signature,
+      });
+      return sendSuccess(res, {
+        message: "Payment verified successfully",
+        data,
+      });
+    } catch (err) {
+      if (err instanceof AppError) {
+        return sendError(res, { code: err.statusCode, message: err.message });
+      }
+      console.error("[pos-customer]", err);
+      return sendError(res, { code: 500, message: "Unable to verify payment" });
     }
   },
 

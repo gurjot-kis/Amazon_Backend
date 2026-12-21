@@ -9,6 +9,7 @@ import User from "../../models/user.model.js";
 import { AppError } from "../../utils/AppError.js";
 import { toObjectId } from "../../utils/object-id.js";
 import { buildPagination, parsePagination } from "../pagination.service.js";
+import { pendingAmountByCustomer } from "./order-payment.service.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -372,10 +373,17 @@ export const PosCustomerService = {
     const addressByUserId = await customerAddresses(
       pageRows.filter((row) => row.user_id).map((row) => row._id),
     );
+    const pendingByCustomer = await pendingAmountByCustomer(
+      storeId,
+      pageRows.filter((row) => row.user_id).map((row) => row._id),
+    );
 
     return {
       data: pageRows.map(({ sortAt, ...customer }) => ({
         ...customer,
+        pending_amount: customer.user_id
+          ? pendingByCustomer.get(String(customer._id)) || 0
+          : 0,
         address: customer.user_id
           ? addressByUserId.get(String(customer._id)) || null
           : customer.address || null,

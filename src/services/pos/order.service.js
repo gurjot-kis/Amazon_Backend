@@ -7,6 +7,11 @@ import { AppError } from "../../utils/AppError.js";
 import { isObjectIdLike, toObjectId } from "../../utils/object-id.js";
 import { buildPagination, parsePagination } from "../pagination.service.js";
 import { resolveDateRange, shiftDate, startOfIstDay } from "./date-range.js";
+import {
+  attachOrderPayments,
+  createOnlineSplitCheckout,
+  recordOpeningPayment,
+} from "./order-payment.service.js";
 
 const ORDER_STATUSES = [
   "payment_pending",
@@ -216,9 +221,11 @@ const listOrdersInRange = async ({
   );
 
   return {
-    orders: await withUserImages(
-      orders,
-      new Map(orders.map((order) => [order._id, order.user_id || ""])),
+    orders: await attachOrderPayments(
+      await withUserImages(
+        orders,
+        new Map(orders.map((order) => [order._id, order.user_id || ""])),
+      ),
     ),
     pagination: buildPagination(total, pagination),
   };
@@ -247,7 +254,7 @@ export const PosOrderService = {
         limit,
       });
       return {
-        orders: await withUserImages(orders),
+        orders: await attachOrderPayments(await withUserImages(orders)),
         pagination,
       };
     }
@@ -280,7 +287,24 @@ export const PosOrderService = {
     address_id,
     paymentMethod,
     coupon_code,
+    paid_amount,
   }) => {
+    const paidAmountProvided =
+      paid_amount !== undefined &&
+      paid_amount !== null &&
+      String(paid_amount).trim() !== "";
+    let openingPaid = null;
+    if (paidAmountProvided) {
+      const numeric = Number(paid_amount);
+      if (!Number.isFinite(numeric) || numeric < 0) {
+        throw new AppError(400, "paid_amount must be 0 or more");
+      }
+      if (String(paymentMethod || "COD").trim().toUpperCase() === "WALLET") {
+        throw new AppError(400, "Partial payment is not available for wallet");
+      }
+      openingPaid = Math.round(numeric * 100) / 100;
+    }
+
     const { vendorId, storeId } = await assertVendorStore(vendor_id, store_id);
     const providedAddressId = String(address_id || "").trim();
     let temporaryAddressId = "";
@@ -307,13 +331,61 @@ export const PosOrderService = {
         temporaryAddressId = String(address._id);
       }
 
-      return await OrderService.placeOrder({
+      const placed = await OrderService.placeOrder({
         user_id: vendorId,
         store_id: String(storeId),
         address_id: providedAddressId || temporaryAddressId,
         paymentMethod,
         coupon_code,
       });
+      if (openingPaid === null) return placed;
+
+      try {
+        const method = String(placed.paymentMethod || "COD").trim().toUpperCase();
+        if (method === "ONLINE" && openingPaid > 0) {
+          if (openingPaid > Math.round(Number(placed.grandTotal || 0) * 100) / 100) {
+            throw new AppError(400, "Amount is more than the order total");
+          }
+          const razorpay = await createOnlineSplitCheckout({
+            storeId,
+            userId: vendorId,
+            vendorId,
+            amount: openingPaid,
+            allocations: [{ orderId: placed._id, amount: openingPaid }],
+          });
+          return {
+            ...placed,
+            paid_amount: 0,
+            pending_amount: Math.round(Number(placed.grandTotal || 0) * 100) / 100,
+            payment_status: "pending",
+            razorpay,
+          };
+        }
+
+        const payment = await recordOpeningPayment({
+          order_id: placed._id,
+          paid_amount: openingPaid,
+          method: placed.paymentMethod,
+        });
+        return {
+          ...placed,
+          paid_amount: payment.paid_amount,
+          pending_amount: payment.pending_amount,
+          payment_status: payment.payment_status,
+          paymentReceived: payment.paymentReceived,
+          status: payment.status,
+        };
+      } catch (err) {
+        try {
+          await OrderService.cancelUserOrder({
+            user_id: vendorId,
+            order_id: placed._id,
+          });
+        } catch (rollbackErr) {
+          console.error("[pos-order] unable to roll back order", rollbackErr);
+        }
+        throw err;
+      }
     } finally {
       if (temporaryAddressId) {
         await Address.deleteOne({

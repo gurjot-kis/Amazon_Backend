@@ -140,6 +140,9 @@
   <tr><td>store_id</td><td>query</td><td>No</td><td>Limit results to one store owned by the vendor.</td></tr>
   <tr><td>status</td><td>query</td><td>No</td><td>placed, confirmed, packed, shipped, delivered, cancelled</td></tr>
   <tr><td>search</td><td>query</td><td>No</td><td>Customer name, city, or item name</td></tr>
+  <tr><td>filter</td><td>query</td><td>No</td><td>today, week, month, or custom. Omit for all dates. Dates use India time. Week is Monday through Sunday.</td></tr>
+  <tr><td>start_date</td><td>query</td><td>When filter is custom</td><td>YYYY-MM-DD. Included in the range.</td></tr>
+  <tr><td>end_date</td><td>query</td><td>When filter is custom</td><td>YYYY-MM-DD. Included in the range.</td></tr>
 </table>
 <h3>Response parameters</h3>
 <p><code>data</code> is an array of orders. Each order contains:</p>
@@ -161,6 +164,7 @@
   <tr><td>itemNames</td><td>Up to two item names</td></tr>
   <tr><td>previewImage</td><td>First item image</td></tr>
   <tr><td>moreItems</td><td>Count of items beyond the two names</td></tr>
+  <tr><td>user_image</td><td>Customer profile image path</td></tr>
 </table>
 <p><code>pagination</code> contains <code>total</code>, <code>page</code>, <code>limit</code>, <code>totalPages</code>, <code>hasNextPage</code>, <code>hasPrevPage</code>.</p>
 <p><b>Message:</b> Orders fetched successfully</p>
@@ -305,6 +309,7 @@
   <tr><td>createdAt</td><td>Created date</td></tr>
   <tr><td>isNotifyEnabled</td><td>true when a notify request exists</td></tr>
   <tr><td>notifyRequestId</td><td>Notify request id, or null</td></tr>
+  <tr><td>variants</td><td>Active variants. Each variant has _id, sku, price, sellingPrice, costPrice, stock, stockStatus, images, and attributes.</td></tr>
 </table>
 <p><code>pagination</code> contains <code>total</code>, <code>page</code>, <code>limit</code>, <code>totalPages</code>, <code>hasNextPage</code>, <code>hasPrevPage</code>.</p>
 <p><b>Message:</b> Products fetched successfully for the category</p>
@@ -509,6 +514,191 @@
 </table>
 <p><code>pagination</code> contains <code>total</code>, <code>page</code>, <code>limit</code>, <code>totalPages</code>, <code>hasNextPage</code>, <code>hasPrevPage</code>.</p>
 <p><b>Message:</b> Top selling products fetched successfully</p>
+
+<h2>20. Search products by name</h2>
+<p><b>Method:</b> GET</p>
+<p><b>URL:</b> <code>/api/pos/product/search</code></p>
+<p><b>Auth:</b> Bearer token. Role must be Vendor. The store must belong to that vendor.</p>
+<p>Matches active products by a partial, case-insensitive name.</p>
+<h3>Sending parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Where</th><th>Required</th><th>Description</th></tr>
+  <tr><td>store_id</td><td>query</td><td>Yes</td><td>Store owned by the logged-in vendor</td></tr>
+  <tr><td>name</td><td>query</td><td>Yes</td><td>Product name, or part of the name</td></tr>
+  <tr><td>page</td><td>query</td><td>No</td><td>Page number. Default 1.</td></tr>
+  <tr><td>limit</td><td>query</td><td>No</td><td>Page size. Default 10.</td></tr>
+</table>
+<h3>Response parameters</h3>
+<p><code>data</code> is an array of products. Each product contains <code>_id</code>, <code>name</code>, <code>mainImage</code>, <code>sku</code>, <code>price</code>, <code>sellingPrice</code>, <code>costPrice</code>, <code>currency</code>, <code>stock</code>, <code>stockStatus</code>, <code>status</code>, <code>hasVariants</code>, <code>category</code>, <code>store</code>, <code>unit</code>, <code>priceRange</code>, <code>createdAt</code>, and <code>variants</code>.</p>
+<p>Each variant contains <code>_id</code>, <code>sku</code>, <code>price</code>, <code>sellingPrice</code>, <code>costPrice</code>, <code>stock</code>, <code>stockStatus</code>, <code>images</code>, and <code>attributes</code>.</p>
+<p><code>pagination</code> contains <code>total</code>, <code>page</code>, <code>limit</code>, <code>totalPages</code>, <code>hasNextPage</code>, <code>hasPrevPage</code>.</p>
+<p><b>Message:</b> Products fetched successfully</p>
+
+<h2>21. Place order</h2>
+<p><b>Method:</b> POST</p>
+<p><b>URL:</b> <code>/api/pos/order/place</code></p>
+<p><b>Auth:</b> Bearer token. Role must be Vendor. The order uses the vendor cart for that store.</p>
+<h3>Sending parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Where</th><th>Required</th><th>Description</th></tr>
+  <tr><td>store_id</td><td>body or query</td><td>Yes</td><td>Store owned by the logged-in vendor</td></tr>
+  <tr><td>address_id</td><td>body</td><td>No</td><td>Address id. The order can be placed without it.</td></tr>
+  <tr><td>paymentMethod</td><td>body</td><td>No</td><td>COD, ONLINE, or WALLET. Default COD.</td></tr>
+  <tr><td>coupon_code</td><td>body</td><td>No</td><td>Coupon code</td></tr>
+</table>
+<h3>Response parameters</h3>
+<p><code>data</code> is the order. It contains <code>_id</code>, <code>orderId</code>, <code>user_id</code>, <code>store_id</code>, <code>items</code>, <code>shippingAddress</code>, <code>totalItems</code>, <code>grandTotal</code>, <code>summary</code>, <code>paymentMethod</code>, <code>coupon_code</code>, <code>paymentReceived</code>, <code>status</code>, <code>createdAt</code>, and <code>updatedAt</code>.</p>
+<p><code>COD</code> and <code>WALLET</code> set status to <code>placed</code> and clear the cart. <code>ONLINE</code> sets status to <code>payment_pending</code> and leaves the cart until payment is verified.</p>
+<p><b>Message:</b> Order placed successfully</p>
+
+<h2>22. Place online order</h2>
+<p><b>Method:</b> POST</p>
+<p><b>URL:</b> <code>/api/pos/mobile/order/place</code></p>
+<p><b>Auth:</b> Bearer token. Role must be Vendor.</p>
+<p>Same order response as Place order. <code>paymentMethod</code> defaults to <code>ONLINE</code>.</p>
+<h3>Sending parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Where</th><th>Required</th><th>Description</th></tr>
+  <tr><td>store_id</td><td>body or query</td><td>No</td><td>Store owned by the vendor. When blank, the default store is used.</td></tr>
+  <tr><td>address_id</td><td>body</td><td>No</td><td>Address id</td></tr>
+  <tr><td>paymentMethod</td><td>body</td><td>No</td><td>ONLINE, COD, or WALLET. Default ONLINE.</td></tr>
+  <tr><td>coupon_code</td><td>body</td><td>No</td><td>Coupon code</td></tr>
+</table>
+<h3>Response parameters</h3>
+<p>Same order object as Place order. An ONLINE order has status <code>payment_pending</code>.</p>
+<p><b>Message:</b> Order placed successfully</p>
+
+<h2>23. Customer list</h2>
+<p><b>Method:</b> GET</p>
+<p><b>URL:</b> <code>/api/pos/customer/list</code></p>
+<p><b>Auth:</b> Bearer token. Role must be Vendor.</p>
+<p>Returns customers who have ordered at the store and customers added for that store. <code>payment_pending</code> orders are not counted.</p>
+<h3>Sending parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Where</th><th>Required</th><th>Description</th></tr>
+  <tr><td>store_id</td><td>query</td><td>Yes</td><td>Store owned by the logged-in vendor</td></tr>
+  <tr><td>page</td><td>query</td><td>No</td><td>Page number. Default 1.</td></tr>
+  <tr><td>limit</td><td>query</td><td>No</td><td>Page size. Default 10.</td></tr>
+  <tr><td>search</td><td>query</td><td>No</td><td>Matches name, email, or phone</td></tr>
+  <tr><td>name</td><td>query</td><td>No</td><td>Matches name only</td></tr>
+  <tr><td>email</td><td>query</td><td>No</td><td>Matches email only</td></tr>
+  <tr><td>phone</td><td>query</td><td>No</td><td>Matches phone only</td></tr>
+</table>
+<h3>Response parameters</h3>
+<p><code>data</code> is an array of customers. Each customer contains:</p>
+<table>
+  <tr><th>Parameter</th><th>Description</th></tr>
+  <tr><td>_id</td><td>Customer id. Use this id to edit the customer.</td></tr>
+  <tr><td>user_id</td><td>Public user id, or an empty string</td></tr>
+  <tr><td>name</td><td>Customer name</td></tr>
+  <tr><td>email</td><td>Email</td></tr>
+  <tr><td>phone</td><td>Phone</td></tr>
+  <tr><td>countryCode</td><td>Country code</td></tr>
+  <tr><td>profilePicture</td><td>Profile image path</td></tr>
+  <tr><td>order_count</td><td>Number of orders at this store</td></tr>
+  <tr><td>last_order_at</td><td>Date of the latest order, or null</td></tr>
+  <tr><td>address</td><td>Address object, or null. Fields: _id, user_id, fullName, countryCode, phone, addressLine1, addressLine2, label, landmark, city, state, country, pincode, isDefault, latitude, longitude.</td></tr>
+</table>
+<p><code>pagination</code> contains <code>total</code>, <code>page</code>, <code>limit</code>, <code>totalPages</code>, <code>hasNextPage</code>, <code>hasPrevPage</code>.</p>
+<p><b>Message:</b> Customers fetched successfully</p>
+
+<h2>24. Add customer</h2>
+<p><b>Method:</b> POST</p>
+<p><b>URL:</b> <code>/api/pos/customer</code></p>
+<p><b>Auth:</b> Bearer token. Role must be Vendor.</p>
+<p>Send <code>application/json</code> or <code>form-data</code>. Use form-data when uploading a profile picture. The file field name is <code>profilePicture</code>. Allowed types: jpeg, png, webp, gif, avif. Maximum size 5 MB.</p>
+<h3>Sending parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Where</th><th>Required</th><th>Description</th></tr>
+  <tr><td>phone</td><td>body</td><td>Yes</td><td>Customer phone</td></tr>
+  <tr><td>countryCode</td><td>body</td><td>Yes</td><td>Country code, for example +91</td></tr>
+  <tr><td>store_id</td><td>body or query</td><td>No</td><td>Store owned by the vendor. When blank, the default store is used.</td></tr>
+  <tr><td>name</td><td>body</td><td>No</td><td>Customer name</td></tr>
+  <tr><td>email</td><td>body</td><td>No</td><td>Customer email</td></tr>
+  <tr><td>profilePicture</td><td>body</td><td>No</td><td>Image file</td></tr>
+  <tr><td>fullName</td><td>body</td><td>No</td><td>Address full name. The customer name is used when this is blank.</td></tr>
+  <tr><td>addressLine1</td><td>body</td><td>No</td><td>When filled, an address is saved. Other address fields can be blank.</td></tr>
+  <tr><td>addressLine2</td><td>body</td><td>No</td><td>Second address line</td></tr>
+  <tr><td>label</td><td>body</td><td>No</td><td>home, work, or others. Default home.</td></tr>
+  <tr><td>landmark</td><td>body</td><td>No</td><td>Landmark</td></tr>
+  <tr><td>city</td><td>body</td><td>No</td><td>City</td></tr>
+  <tr><td>state</td><td>body</td><td>No</td><td>State</td></tr>
+  <tr><td>country</td><td>body</td><td>No</td><td>Country</td></tr>
+  <tr><td>pincode</td><td>body</td><td>No</td><td>Pincode</td></tr>
+  <tr><td>isDefault</td><td>body</td><td>No</td><td>true or false</td></tr>
+  <tr><td>latitude</td><td>body</td><td>No</td><td>Latitude</td></tr>
+  <tr><td>longitude</td><td>body</td><td>No</td><td>Longitude</td></tr>
+</table>
+<h3>Response parameters</h3>
+<p><code>data</code> contains <code>_id</code>, <code>user_id</code>, <code>name</code>, <code>email</code>, <code>phone</code>, <code>countryCode</code>, <code>profilePicture</code>, <code>order_count</code>, <code>last_order_at</code>, and <code>address</code> when an address was saved.</p>
+<p><b>Message:</b> Customer added successfully</p>
+
+<h2>25. Edit customer</h2>
+<p><b>Method:</b> PUT</p>
+<p><b>URL:</b> <code>/api/pos/customer/:customerId</code></p>
+<p><b>Auth:</b> Bearer token. Role must be Vendor.</p>
+<p><code>customerId</code> is the <code>_id</code> from the customer list. Send the same fields as Add customer. <code>phone</code> and <code>countryCode</code> are required. An address is updated when <code>addressLine1</code> is sent.</p>
+<h3>Sending parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Where</th><th>Required</th><th>Description</th></tr>
+  <tr><td>customerId</td><td>path</td><td>Yes</td><td>Customer id from the customer list</td></tr>
+  <tr><td>store_id</td><td>body or query</td><td>Yes</td><td>Store owned by the logged-in vendor</td></tr>
+  <tr><td>phone</td><td>body</td><td>Yes</td><td>Customer phone</td></tr>
+  <tr><td>countryCode</td><td>body</td><td>Yes</td><td>Country code</td></tr>
+  <tr><td>name</td><td>body</td><td>No</td><td>Customer name</td></tr>
+  <tr><td>email</td><td>body</td><td>No</td><td>Customer email</td></tr>
+  <tr><td>profilePicture</td><td>body</td><td>No</td><td>Image file, form-data field name profilePicture</td></tr>
+  <tr><td>addressLine1</td><td>body</td><td>No</td><td>When filled, the address is created or updated</td></tr>
+  <tr><td>fullName, addressLine2, label, landmark, city, state, country, pincode, isDefault, latitude, longitude</td><td>body</td><td>No</td><td>Address fields. Same as Add customer.</td></tr>
+</table>
+<h3>Response parameters</h3>
+<p>Same customer object as Add customer, including <code>address</code> when one exists.</p>
+<p><b>Message:</b> Customer updated successfully</p>
+
+<h2>26. Create Razorpay order</h2>
+<p><b>Method:</b> POST</p>
+<p><b>URL:</b> <code>/api/pos/mobile/payment/razorpay/order</code></p>
+<p><b>Auth:</b> Bearer token. Role must be Vendor.</p>
+<p>Use this after an ONLINE order is placed and its status is <code>payment_pending</code>.</p>
+<h3>Sending parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Where</th><th>Required</th><th>Description</th></tr>
+  <tr><td>store_id</td><td>body or query</td><td>Yes</td><td>Store owned by the logged-in vendor</td></tr>
+  <tr><td>order_id</td><td>body</td><td>Yes</td><td>POS order id</td></tr>
+</table>
+<h3>Response parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Description</th></tr>
+  <tr><td>key_id</td><td>Razorpay key id</td></tr>
+  <tr><td>payment_id</td><td>Payment id</td></tr>
+  <tr><td>order_id</td><td>POS order id</td></tr>
+  <tr><td>razorpay_order_id</td><td>Razorpay order id</td></tr>
+  <tr><td>amount</td><td>Amount in rupees</td></tr>
+  <tr><td>amount_minor</td><td>Amount in paise</td></tr>
+  <tr><td>currency</td><td>Currency</td></tr>
+  <tr><td>expires_at</td><td>Payment expiry time</td></tr>
+</table>
+<p><b>Message:</b> Payment order created successfully</p>
+
+<h2>27. Verify Razorpay payment</h2>
+<p><b>Method:</b> POST</p>
+<p><b>URL:</b> <code>/api/pos/mobile/payment/razorpay/verify</code></p>
+<p><b>Auth:</b> Bearer token. Role must be Vendor.</p>
+<h3>Sending parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Where</th><th>Required</th><th>Description</th></tr>
+  <tr><td>store_id</td><td>body or query</td><td>Yes</td><td>Store owned by the logged-in vendor</td></tr>
+  <tr><td>razorpay_order_id</td><td>body</td><td>Yes</td><td>Razorpay order id from Create Razorpay order</td></tr>
+  <tr><td>razorpay_payment_id</td><td>body</td><td>Yes</td><td>Razorpay payment id</td></tr>
+  <tr><td>razorpay_signature</td><td>body</td><td>Yes</td><td>Razorpay signature</td></tr>
+</table>
+<h3>Response parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Description</th></tr>
+  <tr><td>payment</td><td>Payment record</td></tr>
+  <tr><td>order_status</td><td>placed after a successful payment</td></tr>
+</table>
+<p><b>Message:</b> Payment verified successfully</p>
 
 </body>
 </html>

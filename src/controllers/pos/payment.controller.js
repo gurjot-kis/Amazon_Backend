@@ -11,6 +11,7 @@ export const PosPaymentController = {
         vendor_id: req.user._id,
         store_id: storeIdFrom(req),
         order_id: req.body?.order_id,
+        amount: req.body?.amount,
       });
 
       return sendSuccess(res, {
