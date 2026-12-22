@@ -7,11 +7,63 @@ import { AppError } from "../../utils/AppError.js";
 import { isObjectIdLike, toObjectId } from "../../utils/object-id.js";
 import { buildPagination, parsePagination } from "../pagination.service.js";
 import { resolveDateRange, shiftDate, startOfIstDay } from "./date-range.js";
+import { findStoreCustomerUser } from "./customer-account.service.js";
 import {
   attachOrderPayments,
   createOnlineSplitCheckout,
   recordOpeningPayment,
 } from "./order-payment.service.js";
+
+const addressText = (value, fallback) => String(value || "").trim() || fallback;
+
+const orderAddressReady = (address) =>
+  Boolean(
+    address &&
+      String(address.fullName || "").trim() &&
+      String(address.phone || "").trim() &&
+      String(address.addressLine1 || "").trim() &&
+      String(address.city || "").trim() &&
+      String(address.state || "").trim() &&
+      String(address.country || "").trim() &&
+      String(address.pincode || "").trim(),
+  );
+
+const prepareOrderAddress = async (orderUserId, addressId) => {
+  const address = addressId
+    ? await Address.findOne({ _id: addressId, user_id: orderUserId }).lean().exec()
+    : null;
+  if (addressId && !address) throw new AppError(404, "Address not found");
+  if (orderAddressReady(address)) {
+    return { addressId: String(address._id), temporaryAddressId: "" };
+  }
+
+  const owner = await User.findById(orderUserId)
+    .select("name phone countryCode")
+    .lean()
+    .exec();
+  const created = await Address.create({
+    user_id: orderUserId,
+    fullName: addressText(address?.fullName, owner?.name || "POS"),
+    countryCode: address?.countryCode || owner?.countryCode || "+91",
+    phone: addressText(address?.phone, owner?.phone || "0000000000"),
+    addressLine1: addressText(address?.addressLine1, "POS"),
+    addressLine2: address?.addressLine2 || "",
+    label: address?.label || "others",
+    landmark: address?.landmark || "",
+    city: addressText(address?.city, "NA"),
+    state: addressText(address?.state, "NA"),
+    country: addressText(address?.country, "NA"),
+    pincode: addressText(address?.pincode, "000000"),
+    isDefault: false,
+    latitude: address?.latitude ?? null,
+    longitude: address?.longitude ?? null,
+  });
+
+  return {
+    addressId: String(created._id),
+    temporaryAddressId: String(created._id),
+  };
+};
 
 const ORDER_STATUSES = [
   "payment_pending",
@@ -288,6 +340,7 @@ export const PosOrderService = {
     paymentMethod,
     coupon_code,
     paid_amount,
+    user_id,
   }) => {
     const paidAmountProvided =
       paid_amount !== undefined &&
@@ -306,35 +359,41 @@ export const PosOrderService = {
     }
 
     const { vendorId, storeId } = await assertVendorStore(vendor_id, store_id);
-    const providedAddressId = String(address_id || "").trim();
+    const requestedUserId = String(user_id || "").trim();
+    let orderUserId = vendorId;
+    if (requestedUserId) {
+      const customer = await findStoreCustomerUser(
+        storeId,
+        toObjectId(requestedUserId, "user_id"),
+      );
+      if (!customer) throw new AppError(404, "Customer not found");
+      orderUserId = customer._id;
+    }
+
+    let resolvedAddressId = String(address_id || "").trim();
     let temporaryAddressId = "";
 
     try {
-      if (!providedAddressId) {
-        const vendor = await User.findById(vendorId)
-          .select("name phone countryCode")
+      if (!resolvedAddressId && String(orderUserId) !== String(vendorId)) {
+        const customerAddress = await Address.findOne({ user_id: orderUserId })
+          .sort({ isDefault: -1, createdAt: -1 })
+          .select("_id")
           .lean()
           .exec();
-        const address = await Address.create({
-          user_id: vendorId,
-          fullName: vendor?.name || "POS",
-          countryCode: vendor?.countryCode || "+91",
-          phone: vendor?.phone || "0000000000",
-          addressLine1: "POS",
-          city: "NA",
-          state: "NA",
-          country: "NA",
-          pincode: "000000",
-          label: "others",
-          isDefault: false,
-        });
-        temporaryAddressId = String(address._id);
+        if (customerAddress) resolvedAddressId = String(customerAddress._id);
       }
 
+      const preparedAddress = await prepareOrderAddress(
+        orderUserId,
+        resolvedAddressId,
+      );
+      resolvedAddressId = preparedAddress.addressId;
+      temporaryAddressId = preparedAddress.temporaryAddressId;
+
       const placed = await OrderService.placeOrder({
-        user_id: vendorId,
+        user_id: orderUserId,
         store_id: String(storeId),
-        address_id: providedAddressId || temporaryAddressId,
+        address_id: resolvedAddressId,
         paymentMethod,
         coupon_code,
       });
@@ -348,16 +407,18 @@ export const PosOrderService = {
           }
           const razorpay = await createOnlineSplitCheckout({
             storeId,
-            userId: vendorId,
+            userId: orderUserId,
             vendorId,
             amount: openingPaid,
             allocations: [{ orderId: placed._id, amount: openingPaid }],
           });
+          const orderTotal = Math.round(Number(placed.grandTotal || 0) * 100) / 100;
+          const pendingAmount = Math.round(Math.max(0, orderTotal - openingPaid) * 100) / 100;
           return {
             ...placed,
-            paid_amount: 0,
-            pending_amount: Math.round(Number(placed.grandTotal || 0) * 100) / 100,
-            payment_status: "pending",
+            paid_amount: openingPaid,
+            pending_amount: pendingAmount,
+            payment_status: pendingAmount === 0 ? "paid" : "partial",
             razorpay,
           };
         }
@@ -378,7 +439,7 @@ export const PosOrderService = {
       } catch (err) {
         try {
           await OrderService.cancelUserOrder({
-            user_id: vendorId,
+            user_id: orderUserId,
             order_id: placed._id,
           });
         } catch (rollbackErr) {
@@ -390,7 +451,7 @@ export const PosOrderService = {
       if (temporaryAddressId) {
         await Address.deleteOne({
           _id: temporaryAddressId,
-          user_id: vendorId,
+          user_id: orderUserId,
         }).exec();
       }
     }

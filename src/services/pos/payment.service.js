@@ -26,17 +26,17 @@ const assertVendorStore = async (vendor_id, store_id) => {
   return { vendorId, storeId };
 };
 
-const assertStoreOrder = async (vendorId, storeId, orderId) => {
+const assertStoreOrder = async (storeId, orderId) => {
   const order = await Order.findOne({
     _id: orderId,
     store_id: storeId,
-    user_id: vendorId,
   })
-    .select("_id")
+    .select("_id user_id")
     .lean()
     .exec();
 
   if (!order) throw new AppError(404, "Order not found");
+  return order;
 };
 
 const roundMoney = (value) => Math.round((Number(value) || 0) * 100) / 100;
@@ -52,9 +52,9 @@ export const PosPaymentService = {
     const amountProvided =
       amount !== undefined && amount !== null && String(amount).trim() !== "";
     if (!amountProvided) {
-      await assertStoreOrder(vendorId, storeId, orderId);
+      const order = await assertStoreOrder(storeId, orderId);
       return PaymentService.createRazorpayOrder({
-        user_id: vendorId,
+        user_id: order.user_id,
         order_id: orderId,
       });
     }
@@ -105,7 +105,7 @@ export const PosPaymentService = {
     razorpay_payment_id,
     razorpay_signature,
   }) => {
-    const { vendorId, storeId } = await assertVendorStore(vendor_id, store_id);
+    const { storeId } = await assertVendorStore(vendor_id, store_id);
     const split = await confirmOnlineSplit({
       storeId,
       customerId: customer_id,
@@ -127,17 +127,16 @@ export const PosPaymentService = {
 
     const payment = await Payment.findOne({
       "gateway.order_ref": String(razorpay_order_id).trim(),
-      user_id: vendorId,
     })
-      .select("order_id")
+      .select("order_id user_id")
       .lean()
       .exec();
     if (!payment) throw new AppError(404, "Payment not found");
 
-    await assertStoreOrder(vendorId, storeId, payment.order_id);
+    const order = await assertStoreOrder(storeId, payment.order_id);
 
     return PaymentService.verifyRazorpayPayment({
-      user_id: vendorId,
+      user_id: order.user_id,
       razorpay_order_id: String(razorpay_order_id).trim(),
       razorpay_payment_id: String(razorpay_payment_id).trim(),
       razorpay_signature: String(razorpay_signature).trim(),

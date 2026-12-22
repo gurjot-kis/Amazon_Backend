@@ -15,6 +15,7 @@ const handleError = (res, err, fallbackMessage) => {
 };
 
 const storeIdFrom = (req) => req.query?.store_id || req.body?.store_id;
+const userIdFrom = (req) => req.body?.user_id || req.query?.user_id;
 
 export const PosCartController = {
   getCart: async (req, res) => {
@@ -22,6 +23,7 @@ export const PosCartController = {
       const data = await PosCartService.getCart({
         vendor_id: req.user._id,
         store_id: storeIdFrom(req),
+        user_id: userIdFrom(req),
       });
 
       return sendSuccess(res, {
@@ -41,6 +43,7 @@ export const PosCartController = {
       const data = await PosCartService.addItem({
         vendor_id: req.user._id,
         store_id,
+        user_id: userIdFrom(req),
         productId,
         variantId,
         quantity,
@@ -58,6 +61,7 @@ export const PosCartController = {
       const data = await PosCartService.decrementItem({
         vendor_id: req.user._id,
         store_id: storeIdFrom(req),
+        user_id: userIdFrom(req),
         productId,
         variantId,
         quantity,
@@ -75,6 +79,7 @@ export const PosCartController = {
       const data = await PosCartService.removeItem({
         vendor_id: req.user._id,
         store_id: storeIdFrom(req),
+        user_id: userIdFrom(req),
         productId,
         variantId,
       });
@@ -90,6 +95,7 @@ export const PosCartController = {
       const data = await PosCartService.clearCart({
         vendor_id: req.user._id,
         store_id: storeIdFrom(req),
+        user_id: userIdFrom(req),
       });
 
       return sendSuccess(res, {

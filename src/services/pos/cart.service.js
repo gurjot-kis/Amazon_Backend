@@ -2,6 +2,7 @@ import Store from "../../models/store.model.js";
 import CartService from "../../services/cart.service.js";
 import { AppError } from "../../utils/AppError.js";
 import { toObjectId } from "../../utils/object-id.js";
+import { findStoreCustomerUser } from "./customer-account.service.js";
 
 const assertVendorStore = async (vendor_id, store_id) => {
   if (!store_id || !String(store_id).trim()) {
@@ -22,63 +23,89 @@ const assertVendorStore = async (vendor_id, store_id) => {
   return { vendorId, storeId };
 };
 
+const resolveCartUserId = async (storeId, user_id, vendorId) => {
+  const raw = String(user_id || "").trim();
+  if (!raw) return vendorId;
+
+  const id = toObjectId(raw, "user_id");
+  const user = await findStoreCustomerUser(storeId, id);
+  if (!user) throw new AppError(404, "Customer not found");
+  return user._id;
+};
+
+const withCartUser = (data, userId) => ({
+  ...data,
+  user_id: String(userId),
+});
+
 export const PosCartService = {
   addItem: async ({
     vendor_id,
     store_id,
+    user_id,
     productId,
     variantId = null,
     quantity = 1,
   }) => {
     const { vendorId, storeId } = await assertVendorStore(vendor_id, store_id);
+    const cartUserId = await resolveCartUserId(storeId, user_id, vendorId);
 
-    return CartService.addToCart({
-      userId: vendorId,
+    const data = await CartService.addToCart({
+      userId: cartUserId,
       storeId: String(storeId),
       productId,
       variantId: variantId || null,
       quantity,
     });
+    return withCartUser(data, cartUserId);
   },
 
-  getCart: async ({ vendor_id, store_id }) => {
+  getCart: async ({ vendor_id, store_id, user_id }) => {
     const { vendorId, storeId } = await assertVendorStore(vendor_id, store_id);
-    return CartService.getCart(vendorId, String(storeId));
+    const cartUserId = await resolveCartUserId(storeId, user_id, vendorId);
+    const data = await CartService.getCart(cartUserId, String(storeId));
+    return withCartUser(data, cartUserId);
   },
 
   decrementItem: async ({
     vendor_id,
     store_id,
+    user_id,
     productId,
     variantId = null,
     quantity = 1,
   }) => {
     const { vendorId, storeId } = await assertVendorStore(vendor_id, store_id);
+    const cartUserId = await resolveCartUserId(storeId, user_id, vendorId);
 
-    return CartService.decrementCartItem({
-      userId: vendorId,
+    const data = await CartService.decrementCartItem({
+      userId: cartUserId,
       storeId: String(storeId),
       productId,
       variantId: variantId || null,
       quantity,
     });
+    return withCartUser(data, cartUserId);
   },
 
-  removeItem: async ({ vendor_id, store_id, productId, variantId }) => {
+  removeItem: async ({ vendor_id, store_id, user_id, productId, variantId }) => {
     const { vendorId, storeId } = await assertVendorStore(vendor_id, store_id);
+    const cartUserId = await resolveCartUserId(storeId, user_id, vendorId);
 
-    return CartService.removeCartItem({
-      userId: vendorId,
+    const data = await CartService.removeCartItem({
+      userId: cartUserId,
       storeId: String(storeId),
       productId,
       variantId,
     });
+    return withCartUser(data, cartUserId);
   },
 
-  clearCart: async ({ vendor_id, store_id }) => {
+  clearCart: async ({ vendor_id, store_id, user_id }) => {
     const { vendorId, storeId } = await assertVendorStore(vendor_id, store_id);
+    const cartUserId = await resolveCartUserId(storeId, user_id, vendorId);
     const storeIdValue = String(storeId);
-    await CartService.clearCart(vendorId, storeIdValue);
-    return { storeId: storeIdValue, totalItems: 0 };
+    await CartService.clearCart(cartUserId, storeIdValue);
+    return { storeId: storeIdValue, user_id: String(cartUserId), totalItems: 0 };
   },
 };

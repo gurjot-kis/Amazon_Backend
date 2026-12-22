@@ -2,13 +2,12 @@ import Cart from "../../models/cart.model.js";
 import Order from "../../models/order.model.js";
 import Payment from "../../models/payment.model.js";
 import Store from "../../models/store.model.js";
-import StoreCustomer from "../../models/pos/store-customer.model.js";
-import User from "../../models/user.model.js";
 import PosOrderPayment from "../../models/pos/order-payment.model.js";
 import PosRazorpaySplit from "../../models/pos/razorpay-split.model.js";
 import RazorpayService from "../razorpay.service.js";
 import { AppError } from "../../utils/AppError.js";
 import { toObjectId } from "../../utils/object-id.js";
+import { findStoreCustomerUser } from "./customer-account.service.js";
 
 const roundMoney = (value) => Math.round((Number(value) || 0) * 100) / 100;
 
@@ -92,22 +91,9 @@ export const pendingAmountByCustomer = async (storeId, userIds) => {
 
 const resolveCustomerUserId = async (storeId, customerId) => {
   const id = toObjectId(customerId, "customer_id");
-  const user = await User.findOne({
-    _id: id,
-    role: "User",
-    isDeleted: { $ne: true },
-  })
-    .select("_id")
-    .lean()
-    .exec();
-  if (user) return user._id;
-
-  const link = await StoreCustomer.findOne({ _id: id, store_id: storeId })
-    .select("user_id")
-    .lean()
-    .exec();
-  if (link?.user_id) return link.user_id;
-  throw new AppError(404, "Customer not found");
+  const user = await findStoreCustomerUser(storeId, id);
+  if (!user) throw new AppError(404, "Customer not found");
+  return user._id;
 };
 
 const mapCustomerOrder = (order, ledger) => ({

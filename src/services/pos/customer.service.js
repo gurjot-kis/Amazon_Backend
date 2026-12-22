@@ -10,6 +10,13 @@ import { AppError } from "../../utils/AppError.js";
 import { toObjectId } from "../../utils/object-id.js";
 import { buildPagination, parsePagination } from "../pagination.service.js";
 import { pendingAmountByCustomer } from "./order-payment.service.js";
+import {
+  createPosUser,
+  publicCustomerEmail,
+  rememberStoreCustomer,
+  listStoreCustomerMembers,
+  findStoreCustomerUser,
+} from "./customer-account.service.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -152,7 +159,7 @@ const mapCustomer = (user, stats) => ({
   _id: user._id,
   user_id: user.user_id,
   name: user.name || "",
-  email: user.email || "",
+  email: publicCustomerEmail(user.email),
   phone: user.phone || "",
   countryCode: user.countryCode || "+91",
   profilePicture: user.profilePicture || user.avatar || "",
@@ -206,6 +213,48 @@ const customerStats = async (storeId) => {
   return stats;
 };
 
+const listCustomerStats = async (storeId) => {
+  const [orderGroups, members] = await Promise.all([
+    Order.aggregate([
+      {
+        $match: {
+          store_id: storeId,
+          status: { $ne: "payment_pending" },
+        },
+      },
+      {
+        $group: {
+          _id: "$user_id",
+          order_count: { $sum: 1 },
+          last_order_at: { $max: "$createdAt" },
+        },
+      },
+    ]),
+    listStoreCustomerMembers(storeId),
+  ]);
+
+  const stats = new Map();
+  for (const row of orderGroups) {
+    stats.set(String(row._id), {
+      order_count: row.order_count,
+      last_order_at: row.last_order_at,
+      added_at: null,
+    });
+  }
+  for (const member of members) {
+    const key = String(member._id);
+    const current = stats.get(key) || {
+      order_count: 0,
+      last_order_at: null,
+      added_at: null,
+    };
+    current.added_at = member.pos_store_added_at?.[String(storeId)] || null;
+    stats.set(key, current);
+  }
+
+  return stats;
+};
+
 const assertVendorStore = async (vendor_id, store_id) => {
   if (!store_id || !String(store_id).trim()) {
     throw new AppError(400, "store_id is required");
@@ -244,25 +293,6 @@ const resolveStoreForAdd = async (vendor_id, store_id) => {
   return { vendorId, storeId: store._id };
 };
 
-let walkInIndexReady = false;
-
-const ensureWalkInIndex = async () => {
-  if (walkInIndexReady) return;
-
-  try {
-    const indexes = await StoreCustomer.collection.indexes();
-    const current = indexes.find((index) => index.name === "store_id_1_user_id_1");
-    if (current && !current.partialFilterExpression) {
-      await StoreCustomer.collection.dropIndex("store_id_1_user_id_1");
-    }
-  } catch (err) {
-    if (err?.codeName !== "NamespaceNotFound") throw err;
-  }
-
-  await StoreCustomer.syncIndexes();
-  walkInIndexReady = true;
-};
-
 const matchesText = (row, { search, name, email, phone }) => {
   const term = String(search || "").trim();
   if (
@@ -298,73 +328,29 @@ export const PosCustomerService = {
   }) => {
     const { storeId } = await assertVendorStore(vendor_id, store_id);
     const pagination = parsePagination({ page, limit });
-    const stats = await customerStats(storeId);
-    const filter = {
+    const stats = await listCustomerStats(storeId);
+    const users = await User.find({
       _id: { $in: [...stats.keys()] },
       role: "User",
       isDeleted: { $ne: true },
-    };
-    const term = String(search || "").trim();
-
-    if (term) {
-      const regex = contains(term);
-      filter.$or = [{ name: regex }, { email: regex }, { phone: regex }];
-    }
-    if (String(name || "").trim()) filter.name = contains(name);
-    if (String(email || "").trim()) filter.email = contains(email);
-    if (String(phone || "").trim()) filter.phone = contains(phone);
-
-    const users = await User.find(filter)
+    })
       .select(
         "user_id name email phone countryCode profilePicture avatar",
       )
       .lean()
       .exec();
 
-    users.sort((left, right) => {
-      const leftStats = stats.get(String(left._id));
-      const rightStats = stats.get(String(right._id));
-      const leftTime = new Date(
-        leftStats?.last_order_at || leftStats?.added_at || 0,
-      ).getTime();
-      const rightTime = new Date(
-        rightStats?.last_order_at || rightStats?.added_at || 0,
-      ).getTime();
-      return rightTime - leftTime;
-    });
-
-    const walkIns = await StoreCustomer.find({
-      store_id: storeId,
-      $or: [{ user_id: null }, { user_id: { $exists: false } }],
-    })
-      .lean()
-      .exec();
-
-    const rows = [
-      ...users.map((user) => ({
+    const rows = users
+      .map((user) => ({
         ...mapCustomer(user, stats.get(String(user._id))),
         sortAt: new Date(
           stats.get(String(user._id))?.last_order_at ||
             stats.get(String(user._id))?.added_at ||
             0,
         ).getTime(),
-      })),
-      ...walkIns.filter((row) => matchesText(row, { search, name, email, phone })).map(
-        (row) => ({
-          _id: row._id,
-          user_id: "",
-          name: row.name || "",
-          email: row.email || "",
-          phone: row.phone || "",
-          countryCode: row.countryCode || "",
-          profilePicture: row.profilePicture || "",
-          order_count: 0,
-          last_order_at: null,
-          address: row.address?.addressLine1 ? mapAddress(row.address) : null,
-          sortAt: new Date(row.createdAt || 0).getTime(),
-        }),
-      ),
-    ].sort((left, right) => right.sortAt - left.sortAt);
+      }))
+      .filter((row) => matchesText(row, { search, name, email, phone }))
+      .sort((left, right) => right.sortAt - left.sortAt);
 
     const pageRows = rows.slice(
       pagination.skip,
@@ -381,12 +367,8 @@ export const PosCustomerService = {
     return {
       data: pageRows.map(({ sortAt, ...customer }) => ({
         ...customer,
-        pending_amount: customer.user_id
-          ? pendingByCustomer.get(String(customer._id)) || 0
-          : 0,
-        address: customer.user_id
-          ? addressByUserId.get(String(customer._id)) || null
-          : customer.address || null,
+        pending_amount: pendingByCustomer.get(String(customer._id)) || 0,
+        address: addressByUserId.get(String(customer._id)) || null,
       })),
       pagination: buildPagination(rows.length, pagination),
     };
@@ -422,38 +404,6 @@ export const PosCustomerService = {
       throw new AppError(400, "email must be a valid email address");
     }
 
-    await ensureWalkInIndex();
-
-    const stats = await customerStats(storeId);
-    const linkedUserIds = [...stats.keys()].filter((id) => id && id !== "null");
-    const [samePhoneLink, samePhoneUser] = await Promise.all([
-      StoreCustomer.findOne({
-        store_id: storeId,
-        phone: customerPhone,
-        countryCode: customerCountryCode,
-      })
-        .select("_id")
-        .lean()
-        .exec(),
-      linkedUserIds.length
-        ? User.findOne({
-            _id: { $in: linkedUserIds },
-            phone: customerPhone,
-            countryCode: customerCountryCode,
-            role: "User",
-            isDeleted: { $ne: true },
-          })
-            .select("_id")
-            .lean()
-            .exec()
-        : null,
-    ]);
-
-    if (samePhoneLink || samePhoneUser) {
-      if (uploadedPath) fs.unlink(uploadedPath, () => {});
-      throw new AppError(409, "Customer already exists for this store");
-    }
-
     let user = null;
     if (customerEmail) {
       user = await User.findOne({ email: customerEmail }).exec();
@@ -463,76 +413,66 @@ export const PosCustomerService = {
       }
     }
 
-    const accountName = customerName || addressInput?.fullName || "";
+    const accountName =
+      customerName || addressInput?.fullName || customerPhone;
     let createdUser = false;
-    if (customerEmail && accountName && !user) {
-      user = await User.create({
+    if (!user) {
+      user = await createPosUser({
+        storeId,
         name: accountName,
         email: customerEmail,
         phone: customerPhone,
         countryCode: customerCountryCode,
-        role: "User",
-        passwordHash: "",
         profilePicture: picture,
       });
       createdUser = true;
-    } else if (user && uploadedPath) {
+    } else if (uploadedPath) {
       fs.unlink(uploadedPath, () => {});
     }
 
-    if (user) {
-      const existingLink = await StoreCustomer.findOne({
-        store_id: storeId,
-        user_id: user._id,
-      })
-        .select("_id")
-        .lean()
-        .exec();
+    await rememberStoreCustomer(user._id, storeId);
 
-      if (existingLink) {
-        throw new AppError(409, "Customer already exists for this store");
-      }
-    }
-
-    const link = await StoreCustomer.create({
-      store_id: storeId,
-      user_id: user?._id || null,
-      name: customerName || accountName,
-      email: customerEmail,
-      phone: customerPhone,
-      countryCode: customerCountryCode,
-      profilePicture: user ? "" : picture,
-    });
+    const linkResult = await StoreCustomer.updateOne(
+      { store_id: storeId, user_id: user._id },
+      {
+        $setOnInsert: {
+          store_id: storeId,
+          user_id: user._id,
+          name: customerName || accountName,
+          email: customerEmail,
+          phone: customerPhone,
+          countryCode: customerCountryCode,
+          profilePicture: "",
+        },
+      },
+      { upsert: true },
+    );
+    const createdLink = Boolean(linkResult.upsertedCount);
 
     let addressRecord = null;
     if (addressInput) {
       try {
         addressRecord = await saveCustomerAddress(user, addressInput);
-        if (!user) {
-          link.set("address", addressRecord);
-          await link.save();
-        }
       } catch (err) {
-        await StoreCustomer.deleteOne({ _id: link._id });
-        if (createdUser) await User.deleteOne({ _id: user._id });
+        if (createdLink) {
+          await StoreCustomer.deleteOne({
+            store_id: storeId,
+            user_id: user._id,
+          });
+        }
+        if (createdUser) {
+          await Address.deleteMany({ user_id: user._id });
+          await User.deleteOne({ _id: user._id });
+        }
         if (err instanceof AppError) throw err;
         throw new AppError(400, err.message || "Unable to save address");
       }
     }
 
-    const customer = user
-      ? mapCustomer(user, (await customerStats(storeId)).get(String(user._id)))
-      : {
-          _id: link._id,
-          user_id: "",
-          name: customerName,
-          email: customerEmail,
-          phone: customerPhone,
-          countryCode: customerCountryCode,
-          profilePicture: picture,
-          order_count: 0,
-          last_order_at: null,
-        };
+    const customer = mapCustomer(
+      user,
+      (await customerStats(storeId)).get(String(user._id)),
+    );
 
     if (addressRecord) customer.address = addressRecord;
     return customer;
@@ -556,46 +496,17 @@ export const PosCustomerService = {
 
     const { storeId } = await assertVendorStore(vendor_id, store_id);
     const customerId = toObjectId(customer_id, "customer_id");
-    let link = await StoreCustomer.findOne({
-      _id: customerId,
-      store_id: storeId,
-    }).exec();
-    let user = null;
-
-    if (link?.user_id) {
-      user = await User.findOne({
-        _id: link.user_id,
-        role: "User",
-        isDeleted: { $ne: true },
-      }).exec();
+    const user = await findStoreCustomerUser(storeId, customerId, {
+      placedOrdersOnly: true,
+    });
+    if (!user) {
+      throw new AppError(404, "Customer not found");
     }
 
-    if (!link) {
-      user = await User.findOne({
-        _id: customerId,
-        role: "User",
-        isDeleted: { $ne: true },
-      }).exec();
-      link = await StoreCustomer.findOne({
-        user_id: customerId,
-        store_id: storeId,
-      }).exec();
-      const ordered = user
-        ? await Order.exists({
-            store_id: storeId,
-            user_id: user._id,
-            status: { $ne: "payment_pending" },
-          }).exec()
-        : null;
-      if (!user || (!link && !ordered)) {
-        throw new AppError(404, "Customer not found");
-      }
-    }
-
-    const currentPhone = user?.phone || link?.phone || "";
-    const currentCode = user?.countryCode || link?.countryCode || "";
-    const currentEmail = user?.email || link?.email || "";
-    const currentName = user?.name || link?.name || "";
+    const currentPhone = user.phone || "";
+    const currentCode = user.countryCode || "";
+    const currentEmail = publicCustomerEmail(user.email || "");
+    const currentName = user.name || "";
     const nextPhone = phone !== undefined ? String(phone).trim() : currentPhone;
     const nextCode =
       countryCode !== undefined ? String(countryCode).trim() : currentCode;
@@ -617,16 +528,7 @@ export const PosCustomerService = {
     const linkedUserIds = [...stats.keys()].filter(
       (id) => id && id !== "null" && id !== String(user?._id || ""),
     );
-    const [samePhoneLink, samePhoneUser, sameEmailUser] = await Promise.all([
-      StoreCustomer.findOne({
-        store_id: storeId,
-        phone: nextPhone,
-        countryCode: nextCode,
-        ...(link ? { _id: { $ne: link._id } } : {}),
-      })
-        .select("_id")
-        .lean()
-        .exec(),
+    const [samePhoneUser, sameEmailUser] = await Promise.all([
       linkedUserIds.length
         ? User.findOne({
             _id: { $in: linkedUserIds },
@@ -647,7 +549,7 @@ export const PosCustomerService = {
         : null,
     ]);
 
-    if (samePhoneLink || samePhoneUser) {
+    if (samePhoneUser) {
       if (uploadedPath) fs.unlink(uploadedPath, () => {});
       throw new AppError(409, "Customer already exists for this store");
     }
@@ -661,48 +563,23 @@ export const PosCustomerService = {
       phone: nextPhone,
       countryCode: nextCode,
     });
-    const previousPicture = user?.profilePicture || link?.profilePicture || "";
+    const previousPicture = user.profilePicture || "";
     const nextPicture = uploadedPath || picture ? picture : previousPicture;
 
-    if (user) {
-      if (nextName) user.name = nextName;
-      if (nextEmail) user.email = nextEmail;
-      user.phone = nextPhone;
-      user.countryCode = nextCode;
-      if (nextPicture && nextPicture !== previousPicture) {
-        user.profilePicture = nextPicture;
-      }
-      await user.save();
+    if (nextName) user.name = nextName;
+    if (nextEmail) user.email = nextEmail;
+    user.phone = nextPhone;
+    user.countryCode = nextCode;
+    if (nextPicture && nextPicture !== previousPicture) {
+      user.profilePicture = nextPicture;
     }
+    await user.save();
 
-    if (link) {
-      link.name = user ? nextName || link.name : nextName;
-      link.email = user ? nextEmail || link.email : nextEmail;
-      link.phone = nextPhone;
-      link.countryCode = nextCode;
-      if (!user && nextPicture !== previousPicture) {
-        link.profilePicture = nextPicture;
-      }
-      await link.save();
-    }
-
-    const addressRecord = await upsertCustomerAddress(user, link, addressInput);
+    const addressRecord = await upsertCustomerAddress(user, null, addressInput);
     if (nextPicture && nextPicture !== previousPicture) {
       removeStoredPicture(previousPicture);
     }
-    const customer = user
-      ? mapCustomer(user, stats.get(String(user._id)))
-      : {
-          _id: link._id,
-          user_id: "",
-          name: link.name || "",
-          email: link.email || "",
-          phone: link.phone || "",
-          countryCode: link.countryCode || "",
-          profilePicture: link.profilePicture || "",
-          order_count: 0,
-          last_order_at: null,
-        };
+    const customer = mapCustomer(user, stats.get(String(user._id)));
 
     if (addressRecord) customer.address = addressRecord;
     return customer;
@@ -711,35 +588,11 @@ export const PosCustomerService = {
 
 const upsertCustomerAddress = async (user, link, addressInput) => {
   if (!addressInput) {
-    if (!user) {
-      return link?.address?.addressLine1 ? mapAddress(link.address) : null;
-    }
     const existing = await Address.findOne({ user_id: user._id })
       .sort({ isDefault: -1, createdAt: -1 })
       .lean()
       .exec();
     return existing ? mapAddress(existing) : null;
-  }
-
-  if (!user) {
-    link.address = {
-      fullName: addressInput.fullName || "",
-      countryCode: addressInput.countryCode || "",
-      phone: addressInput.phone || "",
-      addressLine1: addressInput.addressLine1,
-      addressLine2: addressInput.addressLine2 || "",
-      label: addressInput.label || "home",
-      landmark: addressInput.landmark || "",
-      city: addressInput.city || "",
-      state: addressInput.state || "",
-      country: addressInput.country || "",
-      pincode: addressInput.pincode || "",
-      isDefault: Boolean(addressInput.isDefault),
-      latitude: addressInput.latitude,
-      longitude: addressInput.longitude,
-    };
-    await link.save();
-    return mapAddress(link.address);
   }
 
   let address = await Address.findOne({ user_id: user._id })
