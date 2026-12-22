@@ -1460,6 +1460,20 @@ Step-3:
     }
 
 
+6. Place Order for Pickup Type 
+   Endpoints: http://103.164.67.226:9001/api/mobile/order/place
+   Method: POST
+   Payload: 
+    {
+        "address_id":"6ac766fc5927fa5267f79084",
+        "paymentMethod":"PAY_AT_STORE"
+        "orderType": "pickup",
+        "pickupAt": "2026-12-23T17:30:00+05:30"
+    }
+
+   Resposne: 
+
+
 ---------------------------- STORE ----------------------------------
 * Bearer Token required 
 

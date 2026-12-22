@@ -88,6 +88,7 @@ const OrderSchema = new Schema(
     },
     items: { type: [OrderItemSchema], default: [] },
     shippingAddress: { type: ShippingAddressSchema, required: true },
+    pickup_at: { type: Date, default: null },
     totalItems: { type: Number, required: true, min: 1 },
     grandTotal: { type: Number, required: true, min: 0 },
     items_total: { type: Number, required: true, min: 0 },
@@ -109,6 +110,7 @@ const OrderSchema = new Schema(
       enum: [
         "payment_pending",
         "placed",
+        "pending",
         "confirmed",
         "packed",
         "shipped",
@@ -116,6 +118,13 @@ const OrderSchema = new Schema(
         "cancelled",
       ],
       default: "placed",
+      index: true,
+    },
+
+    order_type: {
+      type: String,
+      enum: ["delivery", "pickup"],
+      default: "delivery",
       index: true,
     },
 

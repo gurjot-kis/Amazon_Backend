@@ -35,13 +35,16 @@ const handle = (fallbackMessage, fn) => async (req, res) => {
 
 export const OrderController = {
   placeOrder: handle("Unable to place order", async (req, res) => {
-    const { address_id, paymentMethod, coupon_code } = req.body || {};
+    const { address_id, paymentMethod, coupon_code, orderType, pickupAt } =
+      req.body || {};
     const data = await OrderService.placeOrder({
       user_id: authId(req),
       store_id: activeStoreId(req),
       address_id,
       paymentMethod,
       coupon_code,
+      order_type: orderType,
+      pickup_at: pickupAt,
     });
     return sendSuccess(res, {
       code: 201,

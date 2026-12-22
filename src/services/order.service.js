@@ -9,6 +9,7 @@ import Store from "../models/store.model.js";
 import Payment from "../models/payment.model.js";
 import { AppError } from "../utils/AppError.js";
 import { toObjectId, isObjectIdLike } from "../utils/object-id.js";
+import { ORDER_TYPE, ORDER_TYPE_VALUES } from "../constants/order.enum.js";
 import { getCartSettings } from "./cart.service.js";
 import { computeCartSummary } from "./cart-settings.service.js";
 import PaymentService from "./payment.service.js";
@@ -21,13 +22,19 @@ import RazorpayService from "./razorpay.service.js";
 const ORDER_STATUSES = [
   "payment_pending",
   "placed",
+  "pending",
   "confirmed",
   "packed",
   "shipped",
   "delivered",
   "cancelled",
 ];
-const USER_CANCELLABLE_STATUSES = ["payment_pending", "placed", "confirmed"];
+const USER_CANCELLABLE_STATUSES = [
+  "payment_pending",
+  "placed",
+  "pending",
+  "confirmed",
+];
 const VENDOR_ALLOWED_STATUSES = [
   "confirmed",
   "packed",
@@ -38,20 +45,24 @@ const VENDOR_ALLOWED_STATUSES = [
 const STATUS_TRANSITIONS = {
   payment_pending: ["cancelled"],
   placed: ["confirmed", "cancelled"],
+  pending: ["confirmed", "cancelled"],
   confirmed: ["packed", "cancelled"],
   packed: ["shipped", "cancelled"],
   shipped: ["delivered", "cancelled"],
   delivered: [],
   cancelled: [],
 };
-const ALLOWED_PAYMENT_METHODS = ["COD", "ONLINE", "WALLET"];
+const PAY_AT_STORE = "PAY_AT_STORE";
+const DELIVERY_PAYMENT_METHODS = ["COD", "ONLINE", "WALLET"];
+const PICKUP_PAYMENT_METHODS = ["ONLINE", PAY_AT_STORE];
+const MAX_PICKUP_DAYS = 7;
 
 const DEFAULT_LIMIT = 10;
 const MAX_LIMIT = 100;
 const PREVIEW_IMAGES = 4;
 
 const USER_LIST_FIELDS =
-  "store_id status totalItems grandTotal paymentMethod paymentReceived createdAt items.name items.mainImage";
+  "store_id status order_type pickup_at totalItems grandTotal paymentMethod paymentReceived createdAt items.name items.mainImage";
 
 /* -------------------------------------------------------------------------- */
 /*                                   Helpers                                  */
@@ -61,6 +72,7 @@ const idToString = (value) => (value == null ? null : String(value));
 const finiteOrNull = (value) =>
   value != null && Number.isFinite(value) ? value : null;
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const round2 = (n) => Math.round(Number(n || 0) * 100) / 100;
 
 const runInTransaction = async (work) => {
   const session = await mongoose.startSession();
@@ -118,6 +130,65 @@ const shortId = (id) =>
   id == null ? null : String(id).slice(-6).toUpperCase();
 
 /* -------------------------------------------------------------------------- */
+/*                               Pickup helpers                               */
+/* -------------------------------------------------------------------------- */
+
+// Expects an ISO date-time with timezone, e.g. 2026-12-23T17:30:00+05:30
+const parsePickupAt = (value) => {
+  const text = normalizeString(value);
+  const date = new Date(text);
+  if (!/T.*(Z|[+-]\d{2}:\d{2})$/.test(text) || Number.isNaN(date.getTime())) {
+    throw new AppError(400, "pickupAt must be an ISO date-time with timezone");
+  }
+  const diff = date.getTime() - Date.now();
+  if (diff <= 0 || diff > MAX_PICKUP_DAYS * 86400000) {
+    throw new AppError(
+      400,
+      `Pickup time must be within the next ${MAX_PICKUP_DAYS} days`,
+    );
+  }
+  return date;
+};
+
+// Pickup skips cart settings: no delivery, handling or small cart charges.
+const computePickupSummary = (items) => {
+  const items_total = round2(items.reduce((acc, i) => acc + i.itemTotal, 0));
+  const price_total = round2(
+    items.reduce((acc, i) => acc + i.price * i.quantity, 0),
+  );
+  return {
+    items_total,
+    price_total,
+    discount: round2(Math.max(0, price_total - items_total)),
+    grandTotal: items_total,
+  };
+};
+
+const getTransitions = (order) => {
+  // Pickup orders are never shipped: packed goes straight to delivered.
+  if (order.order_type === ORDER_TYPE.PICKUP && order.status === "packed") {
+    return ["delivered", "cancelled"];
+  }
+  return STATUS_TRANSITIONS[order.status] || [];
+};
+
+const assertTransition = (order, nextStatus) => {
+  if (!getTransitions(order).includes(nextStatus)) {
+    throw new AppError(
+      409,
+      `Cannot change order status from ${order.status} to ${nextStatus}`,
+    );
+  }
+  if (
+    nextStatus === "delivered" &&
+    order.paymentMethod === PAY_AT_STORE &&
+    !order.paymentReceived
+  ) {
+    throw new AppError(409, "Mark the order as paid before handing it over");
+  }
+};
+
+/* -------------------------------------------------------------------------- */
 /*                                   Mappers                                  */
 /* -------------------------------------------------------------------------- */
 
@@ -154,6 +225,13 @@ const mapShippingAddress = (address) =>
       }
     : null;
 
+const mapFulfilment = (order) => ({
+  order_type: order.order_type || ORDER_TYPE.DELIVERY,
+  ...(order.order_type === ORDER_TYPE.PICKUP && {
+    pickup_at: order.pickup_at || null,
+  }),
+});
+
 const mapSummary = (order) => {
   const summary = {
     items_total: Number(order.items_total || 0),
@@ -186,6 +264,7 @@ const mapOrder = (order) => ({
   orderId: shortId(order._id),
   user_id: idToString(order.user_id),
   store_id: idToString(order.store_id),
+  ...mapFulfilment(order),
   items: (order.items || []).map(mapItem),
   shippingAddress: mapShippingAddress(order.shippingAddress),
   totalItems: Number(order.totalItems || 0),
@@ -199,12 +278,36 @@ const mapOrder = (order) => ({
   updatedAt: order.updatedAt,
 });
 
+const getVendorNextStatuses = (order) =>
+  getTransitions(order).filter((s) => VENDOR_ALLOWED_STATUSES.includes(s));
+
+const mapVendorBillBreakdown = (order) => {
+  const couponDiscount = round2(order.coupon_discount);
+
+  return {
+    price_total: round2(order.price_total), // MRP total
+    discount: round2(order.discount), // MRP - selling price
+    items_total: round2(order.items_total), // sum of selling prices
+    handling_charge: round2(order.handling_charge), // platform fee
+    delivery_charge: round2(order.delivery_charge),
+    delivery_waived: Boolean(order.delivery_waived),
+    small_cart_charge: round2(order.small_cart_charge),
+    coupon: {
+      applied: couponDiscount > 0 || Boolean(order.coupon_code),
+      code: order.coupon_code || "",
+      discount: couponDiscount,
+    },
+    grandTotal: round2(order.grandTotal), // final payable amount
+  };
+};
+
 const mapVendorOrder = (order, storeMap) => {
   const items = order.items || [];
   return {
     _id: idToString(order._id),
     orderId: shortId(order._id),
     store: storeMap.get(idToString(order.store_id)) || null,
+    ...mapFulfilment(order),
     items: items.map(mapItem),
     totalItems: items.reduce((acc, i) => acc + Number(i.quantity || 0), 0),
     vendorTotal: items.reduce((acc, i) => acc + Number(i.itemTotal || 0), 0),
@@ -214,11 +317,12 @@ const mapVendorOrder = (order, storeMap) => {
     paymentMethod: order.paymentMethod,
     paymentReceived: Number(order.paymentReceived || 0),
     status: order.status,
-    nextStatuses: getVendorNextStatuses(order.status),
+    nextStatuses: getVendorNextStatuses(order),
     createdAt: order.createdAt,
     updatedAt: order.updatedAt,
   };
 };
+
 const getUserNameMap = async (orders) => {
   const ids = [
     ...new Set(orders.map((o) => idToString(o.user_id)).filter(Boolean)),
@@ -237,6 +341,7 @@ const mapOrderListItem = (order) => {
     _id: idToString(order._id),
     orderId: shortId(order._id),
     store_id: idToString(order.store_id),
+    ...mapFulfilment(order),
     status: order.status,
     totalItems: Number(order.totalItems || 0),
     grandTotal: Number(order.grandTotal || 0),
@@ -253,7 +358,7 @@ const mapOrderListItem = (order) => {
 };
 
 const VENDOR_LIST_FIELDS =
-  "store_id status grandTotal paymentMethod paymentReceived createdAt " +
+  "store_id status order_type pickup_at grandTotal paymentMethod paymentReceived createdAt " +
   "shippingAddress.fullName shippingAddress.phone shippingAddress.city " +
   "items.name items.mainImage items.quantity items.itemTotal";
 
@@ -262,6 +367,7 @@ const mapVendorOrderListItem = (order, storeMap) => {
   return {
     _id: idToString(order._id),
     store: storeMap.get(idToString(order.store_id)) || null,
+    ...mapFulfilment(order),
     customerName: order.shippingAddress?.fullName || "",
     phone: order.shippingAddress?.phone || "",
     city: order.shippingAddress?.city || "",
@@ -271,32 +377,11 @@ const mapVendorOrderListItem = (order, storeMap) => {
     paymentMethod: order.paymentMethod,
     paymentReceived: Number(order.paymentReceived || 0),
     status: order.status,
-    nextStatuses: getVendorNextStatuses(order.status),
+    nextStatuses: getVendorNextStatuses(order),
     createdAt: order.createdAt,
     itemNames: items.slice(0, 2).map((i) => i.name),
     previewImage: items[0]?.mainImage || "",
     moreItems: Math.max(0, items.length - 2),
-  };
-};
-
-const mapVendorBillBreakdown = (order) => {
-  const round2 = (n) => Math.round(Number(n || 0) * 100) / 100;
-  const couponDiscount = round2(order.coupon_discount);
-
-  return {
-    price_total: round2(order.price_total), // MRP total
-    discount: round2(order.discount), // MRP - selling price
-    items_total: round2(order.items_total), // sum of selling prices
-    handling_charge: round2(order.handling_charge), // platform fee
-    delivery_charge: round2(order.delivery_charge),
-    delivery_waived: Boolean(order.delivery_waived),
-    small_cart_charge: round2(order.small_cart_charge),
-    coupon: {
-      applied: couponDiscount > 0 || Boolean(order.coupon_code),
-      code: order.coupon_code || "",
-      discount: couponDiscount,
-    },
-    grandTotal: round2(order.grandTotal), // final payable amount
   };
 };
 
@@ -359,10 +444,15 @@ const adjustStock = async (items, sign, session) => {
 
 const restoreStock = (items, session) => adjustStock(items, 1, session);
 
-const getVendorNextStatuses = (status) =>
-  (STATUS_TRANSITIONS[status] || []).filter((s) =>
-    VENDOR_ALLOWED_STATUSES.includes(s),
-  );
+// Everything that must be undone when an order is cancelled.
+const releaseOrder = async (order, session) => {
+  await PaymentService.handleOrderCancellation({
+    order_id: order._id,
+    session,
+  });
+  await restoreStock(order.items, session);
+  await CouponService.releaseCoupon({ order_id: order._id, session });
+};
 
 const getVendorStores = async (vendorId) => {
   const stores = await Store.find({ vendor_id: vendorId })
@@ -466,13 +556,29 @@ export const OrderService = {
     address_id,
     paymentMethod,
     coupon_code,
+    order_type,
+    pickup_at,
   }) => {
     const userId = toObjectId(user_id, "user_id");
     const storeId = toObjectId(store_id, "store_id");
-    const addressId = toObjectId(address_id, "address_id");
 
-    const method = normalizeString(paymentMethod).toUpperCase() || "COD";
-    if (!ALLOWED_PAYMENT_METHODS.includes(method)) {
+    const type =
+      normalizeString(order_type).toLowerCase() || ORDER_TYPE.DELIVERY;
+    if (!ORDER_TYPE_VALUES.includes(type)) {
+      throw new AppError(400, "Invalid orderType");
+    }
+    const isPickup = type === ORDER_TYPE.PICKUP;
+
+    const addressId = toObjectId(address_id, "address_id");
+    const pickupAt = isPickup ? parsePickupAt(pickup_at) : null;
+
+    const method =
+      normalizeString(paymentMethod).toUpperCase() ||
+      (isPickup ? PAY_AT_STORE : "COD");
+    const allowedMethods = isPickup
+      ? PICKUP_PAYMENT_METHODS
+      : DELIVERY_PAYMENT_METHODS;
+    if (!allowedMethods.includes(method)) {
       throw new AppError(400, "Unsupported payment method");
     }
 
@@ -481,7 +587,7 @@ export const OrderService = {
       store_id: storeId,
     });
 
-    const settings = await getCartSettings("Product");
+    const settings = isPickup ? null : await getCartSettings("Product");
 
     const order = await runPlaceOrderTransaction(async (session) => {
       const [store, address, cart] = await Promise.all([
@@ -630,7 +736,9 @@ export const OrderService = {
       });
 
       const totalItems = items.reduce((acc, i) => acc + i.quantity, 0);
-      const summary = computeCartSummary(items, settings);
+      const summary = isPickup
+        ? computePickupSummary(items)
+        : computeCartSummary(items, settings);
 
       const orderId = new mongoose.Types.ObjectId();
       let couponDiscount = 0;
@@ -651,12 +759,15 @@ export const OrderService = {
         couponCode = applied.code;
       }
 
-      const grandTotal =
-        Math.round(Math.max(0, summary.grandTotal - couponDiscount) * 100) /
-        100;
+      const grandTotal = round2(
+        Math.max(0, summary.grandTotal - couponDiscount),
+      );
 
       // Atomic, guarded stock reservation (products and variants).
       await adjustStock(items, -1, session);
+
+      let initialStatus = isPickup ? "pending" : "placed";
+      if (method === "ONLINE") initialStatus = "payment_pending";
 
       const [created] = await Order.create(
         [
@@ -665,6 +776,8 @@ export const OrderService = {
             user_id: userId,
             store_id: storeId,
             items,
+            order_type: type,
+            ...(isPickup && { pickup_at: pickupAt }),
             shippingAddress: {
               address_id: address._id,
               fullName: address.fullName,
@@ -681,10 +794,10 @@ export const OrderService = {
               longitude: finiteOrNull(address.longitude),
             },
             totalItems,
-            grandTotal: grandTotal,
-            coupon_id: couponId, // add
-            coupon_code: couponCode, // add
-            coupon_discount: couponDiscount, // add
+            grandTotal,
+            coupon_id: couponId,
+            coupon_code: couponCode,
+            coupon_discount: couponDiscount,
             items_total: summary.items_total,
             price_total: summary.price_total,
             discount: summary.discount,
@@ -694,7 +807,7 @@ export const OrderService = {
             small_cart_charge: summary.small_cart_charge || 0,
             paymentMethod: method,
             paymentReceived: method === "WALLET" ? 1 : 0,
-            status: method === "ONLINE" ? "payment_pending" : "placed",
+            status: initialStatus,
           },
         ],
         { session },
@@ -723,7 +836,8 @@ export const OrderService = {
 
       return created.toObject();
     });
-    if (order.status === "placed") notifyOrder(order, "placed");
+
+    if (order.status !== "payment_pending") notifyOrder(order, order.status);
 
     return mapOrder(order);
   },
@@ -777,12 +891,7 @@ export const OrderService = {
           : new AppError(404, "Order not found");
       }
 
-      await PaymentService.handleOrderCancellation({
-        order_id: cancelled._id,
-        session,
-      });
-      await restoreStock(cancelled.items, session);
-      await CouponService.releaseCoupon({ order_id: cancelled._id, session });
+      await releaseOrder(cancelled, session);
       return cancelled.toObject();
     });
     notifyOrder(order, "cancelled");
@@ -803,12 +912,7 @@ export const OrderService = {
       // Already paid, cancelled or moved on: nothing to do.
       if (!cancelled) return null;
 
-      await PaymentService.handleOrderCancellation({
-        order_id: cancelled._id,
-        session,
-      });
-      await restoreStock(cancelled.items, session);
-      await CouponService.releaseCoupon({ order_id: cancelled._id, session });
+      await releaseOrder(cancelled, session);
       return cancelled.toObject();
     });
 
@@ -896,12 +1000,7 @@ export const OrderService = {
       // Cron / webhook got there first.
       if (!cancelled) return null;
 
-      await PaymentService.handleOrderCancellation({
-        order_id: cancelled._id,
-        session,
-      });
-      await restoreStock(cancelled.items, session);
-      await CouponService.releaseCoupon({ order_id: cancelled._id, session });
+      await releaseOrder(cancelled, session);
       return cancelled.toObject();
     });
 
@@ -1027,29 +1126,15 @@ export const OrderService = {
       const doc = await Order.findById(orderId).session(session).exec();
       if (!doc) throw new AppError(404, "Order not found");
 
-      const previousStatus = doc.status;
-      if (nextStatus === previousStatus) {
+      if (nextStatus === doc.status) {
         return { data: doc.toObject(), statusChanged: false };
       }
-
-      if (!STATUS_TRANSITIONS[previousStatus]?.includes(nextStatus)) {
-        throw new AppError(
-          409,
-          `Cannot change order status from ${previousStatus} to ${nextStatus}`,
-        );
-      }
+      assertTransition(doc, nextStatus);
 
       doc.status = nextStatus;
       await doc.save({ session });
 
-      if (nextStatus === "cancelled") {
-        await PaymentService.handleOrderCancellation({
-          order_id: doc._id,
-          session,
-        });
-        await restoreStock(doc.items, session);
-        await CouponService.releaseCoupon({ order_id: doc._id, session });
-      }
+      if (nextStatus === "cancelled") await releaseOrder(doc, session);
 
       return { data: doc.toObject(), statusChanged: true };
     });
@@ -1125,8 +1210,8 @@ export const OrderService = {
           vendor_name: v?.name || null,
           vendor_image: v?.profilePicture || "",
           orderCount: c?.orderCount || 0,
-          orderAmount: Math.round((c?.orderAmount || 0) * 100) / 100,
-          itemsAmount: Math.round((c?.itemsAmount || 0) * 100) / 100,
+          orderAmount: round2(c?.orderAmount),
+          itemsAmount: round2(c?.itemsAmount),
         };
       }),
       pagination: buildPagination(total, pagination),
@@ -1257,16 +1342,10 @@ export const OrderService = {
         .exec();
       if (!doc) throw new AppError(404, "Order not found");
 
-      const previousStatus = doc.status;
-      if (nextStatus === previousStatus) {
+      if (nextStatus === doc.status) {
         return { data: doc.toObject(), statusChanged: false };
       }
-      if (!STATUS_TRANSITIONS[previousStatus]?.includes(nextStatus)) {
-        throw new AppError(
-          409,
-          `Cannot change order status from ${previousStatus} to ${nextStatus}`,
-        );
-      }
+      assertTransition(doc, nextStatus);
 
       doc.status = nextStatus;
       if (nextStatus === "delivered" && doc.paymentMethod === "COD") {
@@ -1274,20 +1353,56 @@ export const OrderService = {
       }
       await doc.save({ session });
 
-      if (nextStatus === "cancelled") {
-        await PaymentService.handleOrderCancellation({
-          order_id: doc._id,
-          session,
-        });
-        await restoreStock(doc.items, session);
-        await CouponService.releaseCoupon({ order_id: doc._id, session });
-      }
+      if (nextStatus === "cancelled") await releaseOrder(doc, session);
 
       return { data: doc.toObject(), statusChanged: true };
     });
 
     if (result.statusChanged) notifyOrder(result.data, nextStatus);
     return mapVendorOrder(result.data, storeMap);
+  },
+
+  // Vendor confirms the cash/UPI collected at the counter.
+  markVendorOrderPaid: async ({ vendor_id, order_id }) => {
+    const vendorId = toObjectId(vendor_id, "vendor_id");
+    const orderId = toObjectId(order_id, "order_id");
+
+    const { storeIds, storeMap } = await getVendorStores(vendorId);
+    if (storeIds.length === 0) throw new AppError(404, "Order not found");
+
+    const order = await runInTransaction(async (session) => {
+      const doc = await Order.findOne({
+        _id: orderId,
+        store_id: { $in: storeIds },
+      })
+        .session(session)
+        .exec();
+      if (!doc) throw new AppError(404, "Order not found");
+
+      if (doc.paymentMethod !== PAY_AT_STORE || doc.status === "cancelled") {
+        throw new AppError(409, "This order cannot be marked as paid");
+      }
+      if (doc.paymentReceived) return doc.toObject(); // already paid
+
+      const payment = await Payment.findOneAndUpdate(
+        { order_id: doc._id, status: "pending" },
+        {
+          $set: {
+            status: "paid",
+            paid_at: new Date(),
+            collected_by: vendorId,
+          },
+        },
+        { new: true, session },
+      ).exec();
+      if (!payment) throw new AppError(409, "No pending payment found");
+
+      doc.paymentReceived = 1;
+      await doc.save({ session });
+      return doc.toObject();
+    });
+
+    return mapVendorOrder(order, storeMap);
   },
 };
 

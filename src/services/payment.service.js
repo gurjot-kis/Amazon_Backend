@@ -65,6 +65,15 @@ const findPaginated = async (filter, pagination) => {
   return { payments, pagination: buildPagination(total, pagination) };
 };
 
+const getPaidOrderStatus = async (orderId, session) => {
+  const order = await Order.findById(orderId)
+    .select("order_type")
+    .session(session || null)
+    .lean()
+    .exec();
+  return order?.order_type === "pickup" ? "pending" : "placed";
+};
+
 const markPaid = async ({
   payment_id,
   gateway_payment_id,
@@ -96,9 +105,11 @@ const markPaid = async ({
       return { payment: existing, order: null, changed: false };
     }
 
+    const status = await getPaidOrderStatus(payment.order_id, session);
+
     const order = await Order.findOneAndUpdate(
       { _id: payment.order_id, status: "payment_pending" },
-      { $set: { status: "placed", paymentReceived: 1 } },
+      { $set: { status, paymentReceived: 1 } },
       { new: true, session },
     )
       .lean()
@@ -113,7 +124,8 @@ const markPaid = async ({
 
     return { payment, order, changed: true };
   });
-  if (result.changed) void notifyStatusChange(result.order, "placed");
+  if (result.changed)
+    void notifyStatusChange(result.order, result.order.status);
   return result;
 };
 
@@ -290,7 +302,10 @@ export const PaymentService = {
       throw new AppError(409, `Payment is ${result.payment.status}`);
     }
 
-    return { payment: mapPayment(result.payment), order_status: "placed" };
+    return {
+      payment: mapPayment(result.payment),
+      order_status: await getPaidOrderStatus(payment.order_id),
+    };
   },
 
   // payment.captured / order.paid: same job as verify, so reuse markPaid.

@@ -9,6 +9,7 @@ export const PAYMENT_METHODS = [
   "CARD",
   "NETBANKING",
   "WALLET",
+  "PAY_AT_STORE",
 ];
 export const PAYMENT_STATUSES = [
   "pending",
