@@ -9,5 +9,6 @@ router.use(authMiddleware, authorizeRoles(ROLES.VENDOR));
 router.get("/orders", OrderController.listOrders);
 router.get("/orders/:order_id", OrderController.getOrderById);
 router.patch("/orders/:order_id/status", OrderController.updateOrderStatus);
+router.patch("/orders/:order_id/mark-paid", OrderController.markPaid);
 
 export default router;

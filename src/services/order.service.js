@@ -474,7 +474,12 @@ const getVendorStores = async (vendorId) => {
   };
 };
 
-const buildVendorOrderFilter = ({ scopedStoreIds, status, search }) => {
+const buildVendorOrderFilter = ({
+  scopedStoreIds,
+  status,
+  search,
+  order_type,
+}) => {
   const filter = {
     store_id: { $in: scopedStoreIds },
     status: { $ne: "payment_pending" },
@@ -510,6 +515,14 @@ const buildVendorOrderFilter = ({ scopedStoreIds, status, search }) => {
       });
     }
     filter.$or = or;
+  }
+
+  const type = normalizeString(order_type).toLowerCase();
+  if (type) {
+    if (!ORDER_TYPE_VALUES.includes(type))
+      throw new AppError(400, "Invalid order type");
+    filter.order_type =
+      type === ORDER_TYPE.PICKUP ? type : { $ne: ORDER_TYPE.PICKUP };
   }
 
   return filter;
@@ -1278,6 +1291,7 @@ export const OrderService = {
     search,
     page,
     limit,
+    order_type,
   }) => {
     const vendorId = toObjectId(vendor_id, "vendor_id");
     const pagination = parsePagination({ page, limit });
@@ -1291,6 +1305,7 @@ export const OrderService = {
       scopedStoreIds: resolveScopedStoreIds(storeIds, storeMap, store_id),
       status,
       search,
+      order_type,
     });
 
     const result = await findPaginated(filter, pagination, VENDOR_LIST_FIELDS);

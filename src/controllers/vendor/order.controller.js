@@ -23,7 +23,8 @@ const handle = (fallbackMessage, fn) => async (req, res) => {
 
 export const OrderController = {
   listOrders: handle("Unable to fetch orders", async (req, res) => {
-    const { store_id, status, search, page, limit, user_id } = req.query || {};
+    const { store_id, status, search, page, limit, order_type } =
+      req.query || {};
     const { orders, pagination } = await OrderService.listVendorOrders({
       vendor_id: req.user._id,
       store_id,
@@ -31,6 +32,7 @@ export const OrderController = {
       search,
       page,
       limit,
+      order_type,
     });
     return sendSuccess(res, {
       message: "Orders fetched successfully",
@@ -62,6 +64,14 @@ export const OrderController = {
       });
     },
   ),
+
+  markPaid: handle("Unable to mark order as paid", async (req, res) => {
+    const data = await OrderService.markVendorOrderPaid({
+      vendor_id: req.user._id,
+      order_id: req.params?.order_id,
+    });
+    return sendSuccess(res, { message: "Order marked as paid", data });
+  }),
 };
 
 export default OrderController;

@@ -71,8 +71,69 @@ const getPaidOrderStatus = async (orderId, session) => {
     .session(session || null)
     .lean()
     .exec();
-  return order?.order_type === "pickup" ? "pending" : "placed";
+
+  const orderType = order?.order_type || "delivery";
+
+  return {
+    status: orderType === "pickup" ? "pending" : "placed",
+    order_type: orderType,
+  };
 };
+
+// const markPaid = async ({
+//   payment_id,
+//   gateway_payment_id,
+//   method,
+//   signature,
+// }) => {
+//   const result = await runInTransaction(async (session) => {
+//     const payment = await Payment.findOneAndUpdate(
+//       { _id: payment_id, status: "pending" },
+//       {
+//         $set: {
+//           status: "paid",
+//           paid_at: new Date(),
+//           "gateway.payment_ref": gateway_payment_id,
+//           "gateway.method": method || null,
+//           "gateway.signature": signature || null,
+//         },
+//       },
+//       { new: true, session },
+//     )
+//       .lean()
+//       .exec();
+//     if (!payment) {
+//       const existing = await Payment.findById(payment_id)
+//         .session(session)
+//         .lean()
+//         .exec();
+//       if (!existing) throw new AppError(404, "Payment not found");
+//       return { payment: existing, order: null, changed: false };
+//     }
+
+//     const status = await getPaidOrderStatus(payment.order_id, session);
+
+//     const order = await Order.findOneAndUpdate(
+//       { _id: payment.order_id, status: "payment_pending" },
+//       { $set: { status, paymentReceived: 1 } },
+//       { new: true, session },
+//     )
+//       .lean()
+//       .exec();
+//     if (!order) throw new AppError(409, "Order is no longer awaiting payment");
+
+//     await Cart.updateOne(
+//       { user_id: order.user_id, store_id: order.store_id },
+//       { $set: { items: [] } },
+//       { session },
+//     );
+
+//     return { payment, order, changed: true };
+//   });
+//   if (result.changed)
+//     void notifyStatusChange(result.order, result.order.status);
+//   return result;
+// };
 
 const markPaid = async ({
   payment_id,
@@ -92,29 +153,44 @@ const markPaid = async ({
           "gateway.signature": signature || null,
         },
       },
-      { new: true, session },
+      { returnDocument: "after", session },
     )
       .lean()
       .exec();
+
     if (!payment) {
       const existing = await Payment.findById(payment_id)
         .session(session)
         .lean()
         .exec();
+
       if (!existing) throw new AppError(404, "Payment not found");
+
       return { payment: existing, order: null, changed: false };
     }
 
-    const status = await getPaidOrderStatus(payment.order_id, session);
+    const { status, order_type } = await getPaidOrderStatus(
+      payment.order_id,
+      session,
+    );
 
     const order = await Order.findOneAndUpdate(
       { _id: payment.order_id, status: "payment_pending" },
-      { $set: { status, paymentReceived: 1 } },
-      { new: true, session },
+      {
+        $set: {
+          status,
+          order_type,
+          paymentReceived: 1,
+        },
+      },
+      { returnDocument: "after", session },
     )
       .lean()
       .exec();
-    if (!order) throw new AppError(409, "Order is no longer awaiting payment");
+
+    if (!order) {
+      throw new AppError(409, "Order is no longer awaiting payment");
+    }
 
     await Cart.updateOne(
       { user_id: order.user_id, store_id: order.store_id },
@@ -124,8 +200,11 @@ const markPaid = async ({
 
     return { payment, order, changed: true };
   });
-  if (result.changed)
+
+  if (result.changed) {
     void notifyStatusChange(result.order, result.order.status);
+  }
+
   return result;
 };
 
@@ -302,9 +381,12 @@ export const PaymentService = {
       throw new AppError(409, `Payment is ${result.payment.status}`);
     }
 
+    const { status, order_type } = await getPaidOrderStatus(payment.order_id);
+
     return {
       payment: mapPayment(result.payment),
-      order_status: await getPaidOrderStatus(payment.order_id),
+      order_status: status,
+      order_type,
     };
   },
 
