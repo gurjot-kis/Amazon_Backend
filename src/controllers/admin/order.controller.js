@@ -21,6 +21,7 @@ export const OrderController = {
       const data = await OrderService.listOrdersByVendorForAdmin({
         vendor_id: req.params.vendor_id,
         store_id: req.query.store_id,
+        order_type: req.query.order_type,
         status: req.query.status,
         search: req.query.search,
         page: req.query.page,

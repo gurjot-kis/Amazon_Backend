@@ -1235,6 +1235,7 @@ export const OrderService = {
     vendor_id,
     store_id,
     status,
+    order_type,
     search,
     page,
     limit,
@@ -1269,6 +1270,7 @@ export const OrderService = {
     const filter = buildVendorOrderFilter({
       scopedStoreIds: resolveScopedStoreIds(storeIds, storeMap, store_id),
       status,
+      order_type,
       search,
     });
 
