@@ -361,6 +361,10 @@ export const PosOrderService = {
     }
 
     const { vendorId, storeId } = await assertVendorStore(vendor_id, store_id);
+    const isPickup = String(order_type || "").trim().toLowerCase() === "pickup";
+    const requestedMethod = String(paymentMethod || "").trim().toUpperCase();
+    const placePaymentMethod =
+      isPickup && requestedMethod === "COD" ? "PAY_AT_STORE" : paymentMethod;
     const requestedUserId = String(user_id || "").trim();
     let orderUserId = vendorId;
     if (requestedUserId) {
@@ -396,7 +400,7 @@ export const PosOrderService = {
         user_id: orderUserId,
         store_id: String(storeId),
         address_id: resolvedAddressId,
-        paymentMethod,
+        paymentMethod: placePaymentMethod,
         coupon_code,
         order_type,
         pickup_at,
