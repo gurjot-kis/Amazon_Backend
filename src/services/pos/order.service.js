@@ -341,6 +341,8 @@ export const PosOrderService = {
     coupon_code,
     paid_amount,
     user_id,
+    order_type,
+    pickup_at,
   }) => {
     const paidAmountProvided =
       paid_amount !== undefined &&
@@ -396,6 +398,8 @@ export const PosOrderService = {
         address_id: resolvedAddressId,
         paymentMethod,
         coupon_code,
+        order_type,
+        pickup_at,
       });
       if (openingPaid === null) return placed;
 
