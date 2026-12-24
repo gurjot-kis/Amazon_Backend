@@ -829,7 +829,7 @@ export const OrderService = {
       if (method === "WALLET") {
         await WalletService.debit({
           user_id: userId,
-          amount: Math.round(grandTotal * 100), // rupees to paise
+          amount: Math.round(grandTotal * 100),
           source: "order_payment",
           reference: { type: "Order", id: created._id },
           idempotency_key: `order:${created._id}`,

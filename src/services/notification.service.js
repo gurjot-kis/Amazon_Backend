@@ -35,6 +35,32 @@ const ORDER_MESSAGES = {
   },
 };
 
+const formatPickup = (date) =>
+  date
+    ? new Date(date).toLocaleString("en-IN", {
+        timeZone: "Asia/Kolkata",
+        dateStyle: "medium",
+        timeStyle: "short",
+      })
+    : "the selected time";
+
+const PICKUP_MESSAGES = {
+  pending: {
+    title: "Pickup order received 🛍️",
+    text: (o) =>
+      `Your order #${shortId(o._id)} (${plural(o.totalItems, "item")}, ₹${o.grandTotal}) is booked for pickup on ${formatPickup(o.pickup_at)}.`,
+  },
+  packed: {
+    title: "Ready for pickup",
+    text: (o) =>
+      `Order #${shortId(o._id)} is packed. You can collect it from the store.`,
+  },
+  delivered: {
+    title: "Order picked up ✅",
+    text: (o) => `Order #${shortId(o._id)} has been picked up.`,
+  },
+};
+
 const orderData = (order, screen = "order_details") => ({
   orderId: order._id,
   storeId: order.store_id,
@@ -56,7 +82,8 @@ export const NotificationService = {
   // ----------------------------------------- Push notifications ----------------------------------------------
   // #ORDER
   orderStatusChanged: async (order, status) => {
-    const msg = ORDER_MESSAGES[status];
+    const isPickup = order.order_type === "pickup";
+    const msg = (isPickup && PICKUP_MESSAGES[status]) || ORDER_MESSAGES[status];
     if (!msg) return;
 
     // Customer
@@ -65,25 +92,31 @@ export const NotificationService = {
       type: `order_${status}`,
       title: msg.title,
       body: msg.text(order),
-      data: orderData(order),
+      data: { ...orderData(order), orderType: order.order_type || "delivery" },
     });
 
-    // New order: also alert the vendor
-    if (status === "placed") {
-      const store = await Store.findById(order.store_id)
-        .select("vendor_id")
-        .lean();
+    // New order (delivery = placed, pickup = pending): alert the vendor POS
+    if (status !== "placed" && status !== "pending") return;
 
-      if (store?.vendor_id) {
-        await sendPush({
-          userIds: store.vendor_id,
-          type: "vendor_new_order",
-          title: "New order received",
-          body: `Order #${shortId(order._id)} · ${plural(order.totalItems, "item")} · ₹${order.grandTotal}`,
-          data: orderData(order, "vendor_order_details"),
-        });
-      }
-    }
+    const store = await Store.findById(order.store_id)
+      .select("vendor_id")
+      .lean();
+    if (!store?.vendor_id) return;
+
+    const summary = `Order #${shortId(order._id)} · ${plural(order.totalItems, "item")} · ₹${order.grandTotal}`;
+
+    await sendPush({
+      userIds: store.vendor_id,
+      type: "vendor_new_order",
+      title: isPickup ? "New pickup order 🛍️" : "New delivery order 🚚",
+      body: isPickup
+        ? `${summary} · Pickup: ${formatPickup(order.pickup_at)}`
+        : summary,
+      data: {
+        ...orderData(order, "vendor_order_details"),
+        orderType: order.order_type || "delivery",
+      },
+    });
   },
 
   // #OFFER
