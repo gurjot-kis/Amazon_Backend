@@ -10,6 +10,7 @@ import ordersRoutes from "./orders.routes.js";
 import mobileOrderRoutes from "./mobile-order.routes.js";
 import mobilePaymentRoutes from "./mobile-payment.routes.js";
 import customerRoutes from "./customer.routes.js";
+import deviceTokenRoutes from "./device-token.routes.js";
 
 const router = express.Router();
 
@@ -24,5 +25,6 @@ router.use("/orders", ordersRoutes);
 router.use("/mobile/order", mobileOrderRoutes);
 router.use("/mobile/payment", mobilePaymentRoutes);
 router.use("/customer", customerRoutes);
+router.use("/device-token", deviceTokenRoutes);
 
 export default router;

@@ -1,9 +1,16 @@
 import mongoose from "mongoose";
 import Category from "../models/category.model.js";
-import { paginateAggregate } from "./pagination.service.js";
+import {
+  buildPagination,
+  paginateAggregate,
+  parsePagination,
+} from "./pagination.service.js";
 import Product from "../models/product.model.js";
 
 const normalizeName = (value) => String(value).trim();
+
+const escapeRegex = (value) =>
+  String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 export const CategoryService = {
   createCategory: async ({
@@ -488,6 +495,65 @@ export const CategoryService = {
     );
 
     return leafCategories;
+  },
+
+  getLeafCategoriesForVendor: async ({
+    vendor_id,
+    search = "",
+    page,
+    limit,
+  } = {}) => {
+    const vendorId = new mongoose.Types.ObjectId(vendor_id);
+    const [allCategories, categoryIdsWithProducts] = await Promise.all([
+      Category.find({ status: "active" })
+        .select("_id name parent_id category_image")
+        .lean(),
+      Product.distinct("category_id", {
+        user_id: vendorId,
+        status: { $ne: "pending" },
+      }),
+    ]);
+
+    const parentIds = new Set(
+      allCategories
+        .filter((category) => category.parent_id)
+        .map((category) => category.parent_id.toString()),
+    );
+    const categoriesWithProducts = new Set(
+      categoryIdsWithProducts.filter(Boolean).map((id) => id.toString()),
+    );
+
+    const term = String(search || "").trim();
+    const nameRegex = term ? new RegExp(escapeRegex(term), "i") : null;
+
+    const leafCategories = allCategories
+      .filter((category) => !parentIds.has(category._id.toString()))
+      .filter((category) =>
+        categoriesWithProducts.has(category._id.toString()),
+      )
+      .filter((category) => !nameRegex || nameRegex.test(category.name || ""))
+      .sort((left, right) =>
+        String(left.name || "").localeCompare(String(right.name || ""), undefined, {
+          sensitivity: "base",
+        }),
+      )
+      .map((category) => ({
+        _id: category._id,
+        name: category.name,
+        parent_id: category.parent_id,
+        category_image: category.category_image || "",
+      }));
+
+    const pagination = parsePagination({ page, limit });
+    const data = leafCategories.slice(
+      pagination.skip,
+      pagination.skip + pagination.limit,
+    );
+
+    return {
+      data,
+      pagination: buildPagination(leafCategories.length, pagination),
+    };
   },
 
   getAllCategoriesSelectList: async () => {
