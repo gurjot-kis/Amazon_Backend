@@ -105,6 +105,7 @@ export const PosOrderController = {
         user_id,
         orderType,
         pickupAt,
+        statusType,
       } = req.body || {};
       const store_id = req.body?.store_id || req.query?.store_id;
       const data = await PosOrderService.placeOrder({
@@ -117,6 +118,7 @@ export const PosOrderController = {
         user_id: user_id || req.query?.user_id,
         order_type: orderType,
         pickup_at: pickupAt,
+        statusType,
       });
 
       return sendSuccess(res, {

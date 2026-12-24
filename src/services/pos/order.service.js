@@ -16,6 +16,54 @@ import {
 
 const addressText = (value, fallback) => String(value || "").trim() || fallback;
 
+const PICKUP_DELIVER_PATH = ["confirmed", "packed", "delivered"];
+const DELIVERY_DELIVER_PATH = ["confirmed", "packed", "shipped", "delivered"];
+
+const shouldMarkDelivered = (statusType) =>
+  String(statusType ?? "").trim() === "1";
+
+const deliverPlacedOrder = async (vendor_id, orderId) => {
+  const order = await Order.findById(orderId)
+    .select("status order_type")
+    .lean()
+    .exec();
+  if (!order) throw new AppError(404, "Order not found");
+  if (order.status === "payment_pending") {
+    throw new AppError(400, "Order cannot be delivered until payment is completed");
+  }
+  if (order.status === "delivered" || order.status === "cancelled") {
+    return OrderService.getVendorOrderById({
+      vendor_id,
+      order_id: orderId,
+    });
+  }
+
+  const path =
+    order.order_type === "pickup" ? PICKUP_DELIVER_PATH : DELIVERY_DELIVER_PATH;
+  const currentIndex = path.indexOf(order.status);
+  const steps = currentIndex >= 0 ? path.slice(currentIndex + 1) : path;
+
+  let updated = null;
+  for (const status of steps) {
+    updated = await OrderService.updateVendorOrderStatus({
+      vendor_id,
+      order_id: orderId,
+      status,
+    });
+  }
+  return updated;
+};
+
+const withDeliveredStatus = async (vendor_id, placed, statusType) => {
+  if (!shouldMarkDelivered(statusType)) return placed;
+  const delivered = await deliverPlacedOrder(vendor_id, placed._id);
+  return {
+    ...placed,
+    status: delivered.status,
+    paymentReceived: delivered.paymentReceived,
+  };
+};
+
 const orderAddressReady = (address) =>
   Boolean(
     address &&
@@ -343,6 +391,7 @@ export const PosOrderService = {
     user_id,
     order_type,
     pickup_at,
+    statusType,
   }) => {
     const paidAmountProvided =
       paid_amount !== undefined &&
@@ -405,56 +454,63 @@ export const PosOrderService = {
         order_type,
         pickup_at,
       });
-      if (openingPaid === null) return placed;
-
-      try {
-        const method = String(placed.paymentMethod || "COD").trim().toUpperCase();
-        if (method === "ONLINE" && openingPaid > 0) {
-          if (openingPaid > Math.round(Number(placed.grandTotal || 0) * 100) / 100) {
-            throw new AppError(400, "Amount is more than the order total");
-          }
-          const razorpay = await createOnlineSplitCheckout({
-            storeId,
-            userId: orderUserId,
-            vendorId,
-            amount: openingPaid,
-            allocations: [{ orderId: placed._id, amount: openingPaid }],
-          });
-          const orderTotal = Math.round(Number(placed.grandTotal || 0) * 100) / 100;
-          const pendingAmount = Math.round(Math.max(0, orderTotal - openingPaid) * 100) / 100;
-          return {
-            ...placed,
-            paid_amount: openingPaid,
-            pending_amount: pendingAmount,
-            payment_status: pendingAmount === 0 ? "paid" : "partial",
-            razorpay,
-          };
-        }
-
-        const payment = await recordOpeningPayment({
-          order_id: placed._id,
-          paid_amount: openingPaid,
-          method: placed.paymentMethod,
-        });
-        return {
-          ...placed,
-          paid_amount: payment.paid_amount,
-          pending_amount: payment.pending_amount,
-          payment_status: payment.payment_status,
-          paymentReceived: payment.paymentReceived,
-          status: payment.status,
-        };
-      } catch (err) {
+      let result = placed;
+      if (openingPaid !== null) {
         try {
-          await OrderService.cancelUserOrder({
-            user_id: orderUserId,
-            order_id: placed._id,
-          });
-        } catch (rollbackErr) {
-          console.error("[pos-order] unable to roll back order", rollbackErr);
+          const method = String(placed.paymentMethod || "COD").trim().toUpperCase();
+          if (method === "ONLINE" && openingPaid > 0) {
+            if (openingPaid > Math.round(Number(placed.grandTotal || 0) * 100) / 100) {
+              throw new AppError(400, "Amount is more than the order total");
+            }
+            const razorpay = await createOnlineSplitCheckout({
+              storeId,
+              userId: orderUserId,
+              vendorId,
+              amount: openingPaid,
+              allocations: [{ orderId: placed._id, amount: openingPaid }],
+            });
+            const orderTotal = Math.round(Number(placed.grandTotal || 0) * 100) / 100;
+            const pendingAmount = Math.round(Math.max(0, orderTotal - openingPaid) * 100) / 100;
+            result = {
+              ...placed,
+              paid_amount: openingPaid,
+              pending_amount: pendingAmount,
+              payment_status: pendingAmount === 0 ? "paid" : "partial",
+              razorpay,
+            };
+          } else {
+            const payment = await recordOpeningPayment({
+              order_id: placed._id,
+              paid_amount: openingPaid,
+              method:
+                String(placed.paymentMethod || "").trim().toUpperCase() ===
+                "PAY_AT_STORE"
+                  ? "COD"
+                  : placed.paymentMethod,
+            });
+            result = {
+              ...placed,
+              paid_amount: payment.paid_amount,
+              pending_amount: payment.pending_amount,
+              payment_status: payment.payment_status,
+              paymentReceived: payment.paymentReceived,
+              status: payment.status,
+            };
+          }
+        } catch (err) {
+          try {
+            await OrderService.cancelUserOrder({
+              user_id: orderUserId,
+              order_id: placed._id,
+            });
+          } catch (rollbackErr) {
+            console.error("[pos-order] unable to roll back order", rollbackErr);
+          }
+          throw err;
         }
-        throw err;
       }
+
+      return withDeliveredStatus(vendorId, result, statusType);
     } finally {
       if (temporaryAddressId) {
         await Address.deleteOne({
